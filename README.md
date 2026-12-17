@@ -1,0 +1,45 @@
+# SEHRIYO FTC — BIOBUZZ driving trainer
+
+A browser game for practising driver control in the FIRST Tech Challenge 2026–27 season, **BIOBUZZ**.
+It was made by FTC team **Sehriyo** (Sehriyo School, Uzbekistan).
+
+**Play it:** PLAY_LINK
+
+The game is a single file, `index.html`. It needs no install, no server and no internet connection.
+Download it and open it in Chrome, Edge or Firefox.
+
+## What's inside
+
+- A 3D field with real physics (Rapier) and real robot numbers: 9 kg, 312 rpm drive motors, 96 mm wheels.
+- BIOBUZZ scoring: hive tips, cells, flowers, garden, LEAVE and PARK in AUTO, ball limit (G407), pinning (G421) and an automatic referee.
+- Modes: 2 vs 2 match with a 30 s AUTO, 1 vs 1 duel, and free practice.
+- Bots at three levels, split screen for up to four players, keyboard, gamepad (DualSense, DualShock, Xbox) and touch controls.
+- Russian, English and Uzbek.
+
+## Our robot: GoBILDA Starter Bot
+
+The default red robot is our real robot. It has a fixed flywheel with no turret, and it shoots **out of the back**.
+The intake also feeds the flywheel. The buttons match our real TeleOp program (`RobotTeleOp.java`):
+
+| Gamepad | Keyboard (WASD side) | Action |
+|---|---|---|
+| Left stick / right stick | W S / A D | Drive / turn |
+| R2 | R | Intake in |
+| R1 (hold) | Space | Spin up the flywheel and feed balls once it is ready |
+| ○ | C | Lever mode: each R1 press turns shooting on or off |
+| △ | E | Keep the flywheel spinning |
+| D-pad ↑ / ↓ | 2 / 1 | Flywheel power ±5% (hold to repeat) |
+| D-pad ← / → | 3 / 4 | Flywheel power 100% / 30% |
+| L2 | F | Spin 360° in place |
+| □ | X | Unjam: intake runs backwards |
+| ✕ | Q | Swap front and back |
+| L1 | Z or Shift | Slow mode |
+
+Every key can be changed in **Controls**.
+
+The other robots (Vector T with a turret, Pulse with a belt, Atlas with a lift) are training opponents.
+
+## Credits
+
+Built with [three.js](https://threejs.org) r170 and [Rapier](https://rapier.rs) physics.
+FIRST® and FIRST® Tech Challenge are trademarks of FIRST. This is an unofficial fan-made trainer.
