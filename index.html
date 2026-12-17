@@ -2594,7 +2594,7 @@ function touchInput(){
  const p=gB(),actions=[...touchActions.values()].map(k=>k.action),has=k=>actions.includes(k);
  p.left_stick_y=touchAxisY;p.right_stick_x=touchAxisX;
  p.right_trigger=Number(has('in'));p.left_trigger=Number(has('out'));
- for(const k of ['a','b','x','y','right_bumper','dpad_up','dpad_down','dpad_right','left_bumper','recenter'])p[k]=has(k);
+ for(const k of ['a','b','x','y','right_bumper','dpad_up','dpad_down','dpad_left','dpad_right','left_bumper','recenter'])p[k]=has(k);
  p.turret=Number(has('cw'))-Number(has('ccw'));
  return p;
 }
@@ -2604,7 +2604,7 @@ function newTouchPanel(side){
   '<div class="touchStick" role="group" aria-label="'+tx('touchMove')+'"><em>▲</em><strong>•</strong><em>▼</em></div>'+
   '<div class="touchCluster"><div class="touchExtra" hidden>'+
   button('out',side.robot.ours?'spin360':'out',true)+button('a','flip',true)+button('x','unjam',true)+button('b',side.robot.ours?'lever':'stop',true)+
-  (side.robot.kit==='vector'&&!side.robot.ours?button('cw','rotL',true)+button('ccw','rotR',true)+button('recenter','zeroT',true):'')+(side.robot.kit==='vector'?button('dpad_up','more',true)+button('dpad_down','less',true):'')+(side.robot.ours?button('dpad_right','lowPower',true):'')+
+  (side.robot.kit==='vector'&&!side.robot.ours?button('cw','rotL',true)+button('ccw','rotR',true)+button('recenter','zeroT',true):'')+(side.robot.kit==='vector'?button('dpad_up','more',true)+button('dpad_down','less',true):'')+(side.robot.ours?button('y','spin',true)+button('dpad_left','resetPower',true)+button('dpad_right','lowPower',true):'')+
   '</div><div class="touchPrimary"><button type="button" class="touchExpand" aria-expanded="false" aria-label="'+tx('touchMore')+'">⋯</button>'+
   button('in','touchIntake')+button('right_bumper','touchScore')+'</div></div>');
  const extra=controls.querySelector('.touchExtra'),exp=controls.querySelector('.touchExpand'),stick=controls.querySelector('.touchStick');
@@ -2616,14 +2616,14 @@ function newTouchPanel(side){
   touchAxisX=dx/d;touchAxisY=dy/d;touchStick.style.transform='translate('+touchAxisX*radius+'px,'+touchAxisY*radius+'px)';
  };
  stick.onpointerdown=e=>{
-  if(touchOwner!==null)return;e.preventDefault();stick.setPointerCapture(e.pointerId);
+  if(touchOwner!==null)return;e.preventDefault();try{stick.setPointerCapture(e.pointerId)}catch{}
   touchOwner=e.pointerId;touchStick=stick.querySelector('strong');move(e);
  };
  stick.onpointermove=move;
  const reset=e=>{if(e.pointerId!==touchOwner)return;touchAxisX=touchAxisY=0;touchOwner=null;if(touchStick)touchStick.style.transform='';touchStick=null};
  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=reset;
  for(const btn of controls.querySelectorAll('[data-touch-action]')){
-  btn.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();btn.setPointerCapture(e.pointerId);btn.classList.add('held');touchActions.set(e.pointerId,{action:btn.dataset.touchAction,element:btn})};
+  btn.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();try{btn.setPointerCapture(e.pointerId)}catch{}btn.classList.add('held');touchActions.set(e.pointerId,{action:btn.dataset.touchAction,element:btn})};
   btn.onpointerup=btn.onpointercancel=btn.onlostpointercapture=e=>{touchActions.delete(e.pointerId);if(![...touchActions.values()].some(action=>action.element===btn))btn.classList.remove('held')};
  }
  return controls;
@@ -2959,8 +2959,9 @@ this.root.append(g),setTimeout(()=>g.remove(),3400)}
     put(v.capacity,balls.length+' / '+GI.MAX_BALLS);
     v.capacity.parentElement.classList.toggle('overLimit',balls.length>RULE_MAX_POSSESSION);
     v.balls.forEach((el,i)=>{el.className=balls[i]?(balls[i].kind==='pollen'?'pollen':balls[i].team):''});
-    v.bar.style.width=Math.min(100,r.tps/20)+'%';v.bar.classList.toggle('ready',t.ready);
-    v.mark.style.left=t.launcherTarget/20+'%';put(v.num,Math.round(r.tps)+' / '+t.launcherTarget);
+    const gaugeMax=t instanceof OurTeleOp?OUR.FULL_TPS/100:20;
+    v.bar.style.width=Math.min(100,r.tps/gaugeMax)+'%';v.bar.classList.toggle('ready',t.ready);
+    v.mark.style.left=Math.min(100,t.launcherTarget/gaugeMax)+'%';put(v.num,t instanceof OurTeleOp?Math.round(r.tps/OUR.FULL_TPS*100)+'% / '+t.percent+'%':Math.round(r.tps)+' / '+t.launcherTarget);
     const hive=m.arena.field.hives[s.team],target=Mg(s.team,hive.up),p=r.body.translation(),dist=Math.hypot(p.x-target.x,p.z-target.z);
     put(v.dist,tx('hive')+' · '+fmt(dist)+' '+tx('meter'));
     put(v.word,tx(t.launcherFault?'fault':hive.moving?'tipping':t.ready?hits[v.index]?'aligned':'ready':t.launcherCommand?'spinUp':'idle'));
@@ -7143,6 +7144,7 @@ zE.prototype.runClock=function(){
    if(this.left<1e-7){
      this.phase='play';this.period='tele';this.left=this.seconds;
      for(const s of this.sides){
+       if(s.ourTele)s.tele=s.ourTele;
        s.tele.start(this.arena.time);s.pad=gB();
        s.robot.assist=ZA.assist&&s.kind==='human';
      }
@@ -7993,7 +7995,9 @@ function installKit(m,s){
  const selectedModel=ZA.models[s.id]||'vector';
  r.kit=chassisSpec[selectedModel]?.gameKit||selectedModel;r.heading=0;r.turnRate=0;r.centering=false;r.lift=0;r.reach=0;r.dropClock=0;r.action=false;
  r.ours=selectedModel==='gobilda';
- if(r.ours&&s.kind==='human'){s.tele=new OurTeleOp(0);s.tele.robot=r}
+ s.ourTele=null;
+ if(r.ours&&s.kind==='human'){s.ourTele=new OurTeleOp(0);s.ourTele.robot=r;if(!m.full)s.tele=s.ourTele}
+ if(m.full&&s.tele instanceof OurTeleOp)s.tele=new XE(0);
  r.stats=s.stats;r.stats.delivered=0;
  if(r.kit==='vector'){
    // Conservative envelope of the rotating head. The outlet is above this volume.
@@ -8685,7 +8689,7 @@ function activeKeys(id){
 }
 function keyExtras(){
  const merged=activeKeys('left'),extra={};
- for(const [k,list] of Object.entries(Ie.extra)){
+ for(const [k,list] of Object.entries({...Ie.extra,dpad_right:['ArrowRight']})){
    if(bindingData.left?.[k])continue;
    extra[k]=list.filter(v=>!Object.values(merged).some(a=>a.includes(v)));
  }
