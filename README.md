@@ -3,7 +3,7 @@
 A browser game for practising driver control in the FIRST Tech Challenge 2026–27 season, **BIOBUZZ**.
 It was made by FTC team **Sehriyo** (Sehriyo School, Uzbekistan).
 
-**Play it:** PLAY_LINK
+**Play it:** https://mitsuki-1.github.io/sehriyo-ftc-techno/
 
 The game is a single file, `index.html`. It needs no install, no server and no internet connection.
 Download it and open it in Chrome, Edge or Firefox.
