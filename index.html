@@ -8918,7 +8918,18 @@ function loadPeer(){
 function netCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function redrawNet(){if(popup?.type==='online'){const el=document.querySelector('#drawer .netBox');if(el)el.outerHTML=onlineUI();else renderPopup()}if(rI==='menu')KQ()}
 function netSend(o){try{if(net.conn?.open)net.conn.send(o)}catch(e){console.warn('net send',e)}}
-function netFail(e){clearTimeout(net.retryTimer);net.retryPending=false;try{if(!net.conn?.open)net.peer?.destroy()}catch{}net.status='error';net.error=e?.type||'other';net.detail=e?.message||String(e||'');redrawNet()}
+const NET_VERSION='v3';
+// After a failure, test each hop separately so a screenshot shows what is blocked.
+async function netDiag(){
+ const out=[];const t0=performance.now();
+ try{const r=await fetch('https://0.peerjs.com/peerjs/id?ts='+Date.now(),{cache:'no-store'});out.push('https '+r.status)}catch(e){out.push('https FAIL')}
+ out.push(await new Promise(ok=>{let done=false;const fin=v=>{if(!done){done=true;ok(v);try{ws.close()}catch{}}};let ws;
+   try{ws=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id=diag'+Math.random().toString(36).slice(2)+'&token=x')}catch{return fin('wss FAIL')}
+   ws.onopen=()=>fin('wss ok');ws.onerror=()=>fin('wss FAIL');setTimeout(()=>fin('wss timeout'),6000)}));
+ out.push('webrtc '+(window.RTCPeerConnection?'ok':'no'));out.push(Math.round(performance.now()-t0)+'ms');
+ net.diag=out.join(' · ');redrawNet();
+}
+function netFail(e){net.diag='…';setTimeout(netDiag,0);clearTimeout(net.retryTimer);net.retryPending=false;try{if(!net.conn?.open)net.peer?.destroy()}catch{}net.status='error';net.error=e?.type||'other';net.detail=e?.message||String(e||'');redrawNet()}
 // Signalling problems (server busy, socket dropped by the network) are retried with the same room code.
 const NET_RETRY=['network','server-error','socket-error','socket-closed','other'];
 function netRetry(e,again){
@@ -9134,7 +9145,7 @@ function onlineUI(){
  const slot=YB.find(s=>s.id===net.slot),slotName=slot?tx(slot.team)+' 0'+(slot.slot+1):'';
  let body='';
  if(!role||st==='error'||st==='lost'&&role==='guest'){
-  body=(st==='error'?'<p class="netMsg bad">'+err+(net.detail?'<br><small>'+qB(net.error+': '+net.detail)+'</small>':'')+'</p>'+(net.retry?'<button class="primary" data-act="netRetry">'+icon('reset')+T3('Повторить','Retry','Qayta urinish')+'</button>':''):st==='lost'?'<p class="netMsg bad">'+T3('Связь с хостом потеряна.','Lost the connection to the host.','Xost bilan aloqa uzildi.')+'</p>':'')+
+  body=(st==='error'?'<p class="netMsg bad">'+err+(net.detail?'<br><small>'+qB(net.error+': '+net.detail)+'</small>':'')+'<br><small>'+T3('Проверка связи: ','Connection check: ','Aloqa tekshiruvi: ')+qB(net.diag||'')+' · '+NET_VERSION+'</small>'+'</p>'+(net.retry?'<button class="primary" data-act="netRetry">'+icon('reset')+T3('Повторить','Retry','Qayta urinish')+'</button>':''):st==='lost'?'<p class="netMsg bad">'+T3('Связь с хостом потеряна.','Lost the connection to the host.','Xost bilan aloqa uzildi.')+'</p>':'')+
    '<div class="netCols"><div><h3>'+T3('Создать комнату','Host a room','Xona ochish')+'</h3><p class="note">'+T3('Вы ведёте матч на своём устройстве, друг управляет синим роботом.','You run the match on your device; your friend drives a blue robot.','Siz o‘yinni o‘z qurilmangizda boshqarasiz, do‘stingiz ko‘k robotni boshqaradi.')+'</p>'+
    '<button class="primary" data-act="netHost">'+icon('play')+T3('Создать','Create','Ochish')+'</button></div>'+
    '<div><h3>'+T3('Войти по коду','Join with a code','Kod bilan kirish')+'</h3><p class="note">'+T3('Введите код, который назвал друг.','Enter the code your friend gave you.','Do‘stingiz bergan kodni kiriting.')+'</p>'+
