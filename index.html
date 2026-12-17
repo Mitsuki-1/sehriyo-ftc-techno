@@ -2520,8 +2520,9 @@ function bindPanel(el){
    const d=btn.dataset,act=d.act;if(welcomeActions(d))return;if(popup?.type==='controls'&&controlClicks(d))return;
    if(act==='program'){popup={type:'program',side:garage.selected};renderPopup();return}
    if(act==='online'){popup={type:'online'};renderPopup();return}
-   if(act==='netHost'){netHost();return}
-   if(act==='netJoin'){netJoin(el.querySelector('.netCode')?.value);return}
+   if(act==='netHost'){net.retry={host:true};netHost();return}
+   if(act==='netJoin'){const v=el.querySelector('.netCode')?.value;net.retry={code:v};netJoin(v);return}
+   if(act==='netRetry'){const r=net.retry;if(r?.host)netHost();else if(r)netJoin(r.code);return}
    if(act==='netLeave'){netLeave();return}
    if(act==='testRoute'){testRoute(el);return}
    if(act==='commit'){saveRoute(el);return}
@@ -8917,25 +8918,44 @@ function loadPeer(){
 function netCode(){const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function redrawNet(){if(popup?.type==='online'){const el=document.querySelector('#drawer .netBox');if(el)el.outerHTML=onlineUI();else renderPopup()}if(rI==='menu')KQ()}
 function netSend(o){try{if(net.conn?.open)net.conn.send(o)}catch(e){console.warn('net send',e)}}
-function netFail(e){net.status='error';net.error=e?.type||e?.message||String(e);redrawNet()}
+function netFail(e){clearTimeout(net.retryTimer);net.retryPending=false;try{if(!net.conn?.open)net.peer?.destroy()}catch{}net.status='error';net.error=e?.type||'other';net.detail=e?.message||String(e||'');redrawNet()}
+// Signalling problems (server busy, socket dropped by the network) are retried with the same room code.
+const NET_RETRY=['network','server-error','socket-error','socket-closed','other'];
+function netRetry(e,again){
+ if(!net.role||net.status==='connected'&&net.conn?.open)return false;
+ if(!NET_RETRY.includes(e?.type))return false;
+ if(net.retryPending)return true;
+ if(net.tries>=6)return false;
+ net.tries++;net.status='retry';net.detail=e?.message||'';net.retryPending=true;redrawNet();
+ clearTimeout(net.retryTimer);net.retryTimer=setTimeout(()=>{net.retryPending=false;again()},Math.min(8000,1000*net.tries));return true;
+}
 function netLeave(quiet){
  const wasGuest=net.role==='guest',wasPlaying=net.playing;
  try{net.conn?.close()}catch{}try{net.peer?.destroy()}catch{}
  net.peer=net.conn=null;net.role=null;net.code='';net.playing=false;net.snap=null;net.events=[];net.pad=gB();net.sent.clear();
  for(const k of Object.keys(ZA.seats))if(String(ZA.seats[k]).startsWith('net'))ZA.seats[k]='bot:normal';
  if(wasGuest&&net.backup){Object.assign(ZA,JSON.parse(net.backup));net.backup=null}
- net.status='idle';net.error='';
+ clearTimeout(net.retryTimer);net.retryPending=false;net.tries=0;net.status='idle';net.error='';net.detail='';
  if(wasGuest&&wasPlaying&&rI!=='menu')UQ();
  if(!quiet)redrawNet();
 }
-async function netHost(){
- netLeave(true);net.role='host';net.status='connecting';redrawNet();
- try{await loadPeer()}catch(e){netFail(e);return}
- const open=(tries)=>{
-  net.code=netCode();const peer=net.peer=new Peer(NET_PREFIX+net.code);
-  peer.on('open',()=>{net.status='waiting';redrawNet()});
-  peer.on('error',e=>{if(e.type==='unavailable-id'&&tries>0){peer.destroy();open(tries-1);return}
-    if(net.conn&&e.type==='network')return;netFail(e)});
+function noWebRTC(){if(window.RTCPeerConnection)return false;net.role=null;net.status='error';net.error='webrtc';net.detail='';redrawNet();return true}
+async function netHost(code){
+ netLeave(true);if(noWebRTC())return;net.role='host';net.status='connecting';net.tries=0;redrawNet();
+ try{await loadPeer()}catch(e){netFail({type:'peerjs',message:e.message});return}
+ net.code=code||netCode();
+ const open=()=>{
+  if(net.role!=='host')return;
+  try{net.peer?.destroy()}catch{}
+  const peer=net.peer=new Peer(NET_PREFIX+net.code);
+  peer.on('open',()=>{net.tries=0;if(!net.conn?.open)net.status='waiting';redrawNet()});
+  peer.on('disconnected',()=>{if(net.peer===peer&&!peer.destroyed)netRetry({type:'socket-closed'},()=>{try{peer.reconnect()}catch{open()}})});
+  peer.on('error',e=>{
+   if(net.peer!==peer)return;
+   if(e.type==='unavailable-id'){net.code=netCode();open();return}
+   if(net.conn?.open)return;
+   if(!netRetry(e,open))netFail(e);
+  });
   peer.on('connection',c=>{
    if(net.conn?.open){c.on('open',()=>{c.send({t:'busy'});setTimeout(()=>c.close(),300)});return}
    net.conn=c;
@@ -8943,21 +8963,26 @@ async function netHost(){
    c.on('data',netData);c.on('close',netLost);c.on('error',netLost);
   });
  };
- open(3);
+ open();
 }
 async function netJoin(code){
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!==5){net.status='error';net.error='code';redrawNet();return}
- netLeave(true);net.role='guest';net.code=code;net.status='connecting';redrawNet();
- try{await loadPeer()}catch(e){netFail(e);return}
- const peer=net.peer=new Peer();
- peer.on('error',e=>netFail(e));
- peer.on('open',()=>{
-  const c=net.conn=peer.connect(NET_PREFIX+code,{reliable:true});
-  const timer=setTimeout(()=>{if(!c.open)netFail({type:'peer-unavailable'})},15000);
-  c.on('open',()=>{clearTimeout(timer);net.status='connected';redrawNet()});
-  c.on('data',netData);c.on('close',netLost);c.on('error',netLost);
- });
+ netLeave(true);if(noWebRTC())return;net.role='guest';net.code=code;net.status='connecting';net.tries=0;redrawNet();
+ try{await loadPeer()}catch(e){netFail({type:'peerjs',message:e.message});return}
+ const open=()=>{
+  if(net.role!=='guest')return;
+  try{net.peer?.destroy()}catch{}
+  const peer=net.peer=new Peer();
+  peer.on('error',e=>{if(net.peer!==peer||net.conn?.open)return;if(e.type==='peer-unavailable'||!netRetry(e,open))netFail(e)});
+  peer.on('open',()=>{
+   const c=net.conn=peer.connect(NET_PREFIX+code,{reliable:true});
+   const timer=setTimeout(()=>{if(!c.open&&net.conn===c)netFail({type:'timeout'})},20000);
+   c.on('open',()=>{clearTimeout(timer);net.status='connected';redrawNet()});
+   c.on('data',netData);c.on('close',netLost);c.on('error',netLost);
+  });
+ };
+ open();
 }
 function netLost(){
  if(!net.role||net.status==='lost')return;
@@ -9102,25 +9127,30 @@ function onlineUI(){
    'peer-unavailable':T3('Комнаты с таким кодом нет. Проверьте код.','No room with this code. Check the code.','Bunday kodli xona yo‘q. Kodni tekshiring.'),
    busy:T3('В этой комнате уже есть игрок.','This room already has a player.','Bu xonada allaqachon o‘yinchi bor.'),
    peerjs:T3('Нет интернета: не загрузился PeerJS.','No internet: PeerJS did not load.','Internet yo‘q: PeerJS yuklanmadi.'),
-   network:T3('Нет связи с сервером PeerJS.','Cannot reach the PeerJS server.','PeerJS serveriga ulanib bo‘lmadi.')}[net.error]||T3('Ошибка связи: ','Connection error: ','Ulanish xatosi: ')+qB(net.error);
+   network:T3('Нет связи с сервером PeerJS. Проверьте интернет; если стоит блокировщик рекламы или антивирус с веб-защитой — разрешите сайт 0.peerjs.com.','Cannot reach the PeerJS server. Check the internet; an ad blocker or antivirus web shield may block 0.peerjs.com.','PeerJS serveriga ulanib bo‘lmadi. Internetni tekshiring; reklama blokeri yoki antivirus 0.peerjs.com saytini to‘sishi mumkin.'),
+   'server-error':T3('Сервер PeerJS не ответил. Попробуйте ещё раз через минуту.','The PeerJS server did not answer. Try again in a minute.','PeerJS serveri javob bermadi. Bir daqiqadan keyin qayta urinib ko‘ring.'),
+   timeout:T3('Хост не ответил. Проверьте код и что у хоста открыта комната.','The host did not answer. Check the code and that the room is open.','Xost javob bermadi. Kodni va xona ochiqligini tekshiring.'),
+   webrtc:T3('Браузер не поддерживает прямое соединение (WebRTC).','This browser does not support WebRTC.','Brauzer WebRTCni qo‘llab-quvvatlamaydi.')}[net.error]||T3('Ошибка связи: ','Connection error: ','Ulanish xatosi: ')+qB(net.error);
  const slot=YB.find(s=>s.id===net.slot),slotName=slot?tx(slot.team)+' 0'+(slot.slot+1):'';
  let body='';
  if(!role||st==='error'||st==='lost'&&role==='guest'){
-  body=(st==='error'?'<p class="netMsg bad">'+err+'</p>':st==='lost'?'<p class="netMsg bad">'+T3('Связь с хостом потеряна.','Lost the connection to the host.','Xost bilan aloqa uzildi.')+'</p>':'')+
+  body=(st==='error'?'<p class="netMsg bad">'+err+(net.detail?'<br><small>'+qB(net.error+': '+net.detail)+'</small>':'')+'</p>'+(net.retry?'<button class="primary" data-act="netRetry">'+icon('reset')+T3('Повторить','Retry','Qayta urinish')+'</button>':''):st==='lost'?'<p class="netMsg bad">'+T3('Связь с хостом потеряна.','Lost the connection to the host.','Xost bilan aloqa uzildi.')+'</p>':'')+
    '<div class="netCols"><div><h3>'+T3('Создать комнату','Host a room','Xona ochish')+'</h3><p class="note">'+T3('Вы ведёте матч на своём устройстве, друг управляет синим роботом.','You run the match on your device; your friend drives a blue robot.','Siz o‘yinni o‘z qurilmangizda boshqarasiz, do‘stingiz ko‘k robotni boshqaradi.')+'</p>'+
    '<button class="primary" data-act="netHost">'+icon('play')+T3('Создать','Create','Ochish')+'</button></div>'+
    '<div><h3>'+T3('Войти по коду','Join with a code','Kod bilan kirish')+'</h3><p class="note">'+T3('Введите код, который назвал друг.','Enter the code your friend gave you.','Do‘stingiz bergan kodni kiriting.')+'</p>'+
    '<input class="netCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="'+T3('Код комнаты','Room code','Xona kodi')+'" placeholder="ABCDE">'+
    '<button data-act="netJoin">'+icon('check')+T3('Войти','Join','Kirish')+'</button></div></div>';
  }else if(role==='host'){
-  body='<p class="note">'+T3('Код комнаты — назовите его другу:','Room code — tell it to your friend:','Xona kodi — do‘stingizga ayting:')+'</p><div class="netBig">'+(st==='connecting'?'…':qB(net.code))+'</div>'+
+  body='<p class="note">'+T3('Код комнаты — назовите его другу:','Room code — tell it to your friend:','Xona kodi — do‘stingizga ayting:')+'</p><div class="netBig">'+(st==='connecting'||st==='retry'?'…':qB(net.code))+'</div>'+
    (st==='connected'?'<p class="netMsg ok">'+T3('Друг подключился и играет за: ','Your friend joined and plays: ','Do‘stingiz ulandi va o‘ynaydi: ')+qB(slotName)+'. '+T3('Нажмите «Начать».','Press Start.','«Boshlash»ni bosing.')+'</p>':
     st==='lost'?'<p class="netMsg bad">'+T3('Друг отключился. Ждём снова.','Your friend left. Waiting again.','Do‘stingiz chiqib ketdi. Kutyapmiz.')+'</p>':
+    st==='retry'?'<p class="netMsg">'+T3('Переподключаемся к серверу… попытка ','Reconnecting to the server… try ','Serverga qayta ulanmoqda… urinish ')+net.tries+'</p>':
+    st==='connecting'?'<p class="netMsg">'+T3('Подключаемся к серверу…','Connecting to the server…','Serverga ulanmoqda…')+'</p>':
     '<p class="netMsg">'+T3('Ждём друга…','Waiting for your friend…','Do‘stingizni kutyapmiz…')+'</p>')+
    '<button data-act="netLeave">'+icon('close')+T3('Закрыть комнату','Close the room','Xonani yopish')+'</button>';
  }else{
   body='<div class="netBig">'+qB(net.code)+'</div>'+(st==='connected'?'<p class="netMsg ok">'+T3('Подключено. Матч начнёт хост. Управление — ваша клавиатура, геймпад или экран.','Connected. The host starts the match. Use your keyboard, gamepad or screen.','Ulandi. O‘yinni xost boshlaydi. Klaviatura, geympad yoki ekrandan boshqaring.')+'</p>':
-   '<p class="netMsg">'+T3('Подключаемся…','Connecting…','Ulanmoqda…')+'</p>')+'<button data-act="netLeave">'+icon('close')+T3('Отключиться','Disconnect','Uzish')+'</button>';
+   '<p class="netMsg">'+(st==='retry'?T3('Переподключаемся… попытка ','Reconnecting… try ','Qayta ulanmoqda… urinish ')+net.tries:T3('Подключаемся…','Connecting…','Ulanmoqda…'))+'</p>')+'<button data-act="netLeave">'+icon('close')+T3('Отключиться','Disconnect','Uzish')+'</button>';
  }
  return '<div class="netBox">'+body+'<p class="note">'+T3('Связь через PeerJS (0.peerjs.com): сервер передаёт только код, игра идёт напрямую между устройствами.','Connection via PeerJS (0.peerjs.com): the server only passes the code; the game runs directly between devices.','PeerJS orqali ulanish (0.peerjs.com): server faqat kodni uzatadi, o‘yin qurilmalar orasida to‘g‘ridan-to‘g‘ri boradi.')+'</p></div>';
 }
