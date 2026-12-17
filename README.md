@@ -13,8 +13,19 @@ Download it and open it in Chrome, Edge or Firefox.
 - A 3D field with real physics (Rapier) and real robot numbers: 9 kg, 312 rpm drive motors, 96 mm wheels.
 - BIOBUZZ scoring: hive tips, cells, flowers, garden, LEAVE and PARK in AUTO, ball limit (G407), pinning (G421) and an automatic referee.
 - Modes: 2 vs 2 match with a 30 s AUTO, 1 vs 1 duel, and free practice.
+- Online play with a friend by room code.
 - Bots at three levels, split screen for up to four players, keyboard, gamepad (DualSense, DualShock, Xbox) and touch controls.
 - Russian, English and Uzbek.
+
+## Online with a friend
+
+1. One player presses **Online → Create** and tells the 5-letter room code to a friend.
+2. The friend opens the same link and presses **Online → Join**, then types the code.
+3. The friend's robot is the first blue robot. The host chooses the robots and mode and presses **Start**.
+
+The host's device runs the physics; the friend sends button presses and sees the host's field.
+[PeerJS](https://peerjs.com) (0.peerjs.com) only connects the two players; the game data goes directly between the devices over WebRTC.
+Online play needs the internet. Everything else works offline.
 
 ## Our robot: GoBILDA Starter Bot
 
