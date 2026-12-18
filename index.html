@@ -7175,7 +7175,8 @@ function prepareMatch(m,full){
    s.last={...s.start};
    s.strategy=ZA.strategy[s.id]||'cycle';
    if(s.strategy==='robot'&&!(s.robot.ours&&s.slot===0))s.strategy='cycle';
-   if(s.strategy==='robot'){
+   // our robot starts where the real one does, for the built-in route and for a typed AUTO program
+   if(s.strategy==='robot'||s.strategy==='code'&&s.robot.ours&&s.slot===0){
      s.start={x:sign*(NI.H-GI.L/2-.002),z:-sign*.97,yaw:-sign*Math.PI/2};
      s.robot.start=s.start;m.home(s);s.last={...s.start};
    }
@@ -7249,7 +7250,8 @@ function controlAtTick(match,s,index){
    const driver=match.autoDrivers[index];
    // the partner of our RobotAuto robot waits until our route is done (both use the same wall) and leaves the
    // loading zone to us at the end: the zone is 58 cm long and holds one robot. Teams agree on this before a match.
-   if(s.slot===1&&match.autoDrivers[index-1] instanceof RealAuto&&match.sides[index-1]?.team===s.team&&(!match.autoDrivers[index-1].done&&match.left>12||match.left<8))return gB();
+   const lead=match.sides[index-1],leadAuto=match.autoDrivers[index-1];
+   if(s.slot===1&&lead?.team===s.team&&lead.robot.ours&&(leadAuto instanceof RealAuto||lead.strategy==='code')&&(!leadAuto.done&&match.left>12||match.left<8))return gB();
    if(s.strategy==='code')return programPad(match,s,driver);
    return s.strategy==='stay'?gB():driver.pad();
  }
@@ -8447,13 +8449,19 @@ function programPad(m,s,d){
    case 'DRIVE': d.move(p,cmd.u,0);break;
    case 'TURN': d.move(p,0,cmd.u);break;
    case 'PICK': d.move(p,cmd.u,0);p.right_trigger=1;break;
-   case 'ACTION':p.right_bumper=true;break;
+   case 'ACTION':p.right_bumper=true;
+     if(s.robot.ours){const hive=m.arena.field.hives[s.team],mouth=Mg(s.team,hive.up),q=s.robot.body.translation();
+       s.tele.launcherTarget=Math.max(800,Math.min(2000,Math.round(rn(Math.hypot(q.x-mouth.x,q.z-mouth.z)))))}
+     break;
    case 'PARK':d.park(p,d.pose);break;
    case 'SCORE':return d.pad();
  }
  return p;
 }
-function sampleRoute(){
+// Our robot's route (RobotAuto.java) as timed commands, measured in this game: 0.42 m/s and 44 deg/s at power 50.
+const OUR_PROGRAM='TURN 0.76 -50  # налево 24°: корма во вход ячейки\nWAIT 0.3\nACTION 3.5  # бросок 4 мячей: улей опрокинут\nDRIVE 1.62 -50  # кормой 66 см от борта\nWAIT 0.3\nTURN 2.82 50  # направо 114°: вдоль борта\nWAIT 0.3\nDRIVE 3.88 50  # 1,62 м к зоне загрузки\nWAIT 0.3\nTURN 2.27 -50  # налево 90°: к борту\nWAIT 0.3\nDRIVE 1.24 50  # 50 см: в зоне, борт не трогаем';
+function sampleRoute(id=popup?.side){
+ if(id&&ZA.models[id]==='gobilda'&&YB.find(s=>s.id===id)?.slot===0)return OUR_PROGRAM;
  return 'DRIVE 0.42 50\nWAIT 0.35\nSCORE 19\nPARK 10';
 }
 function codeStatus(c){
