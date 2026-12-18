@@ -52,12 +52,13 @@ Every key can be changed in **Controls**.
 
 The AUTO strategy **Like RobotAuto** (default for the first red robot) runs the route of our real `RobotAuto.java`, computed from the official field drawing:
 
-1. Start with the intake against our drivers' wall, 32 cm from its middle toward the audience, rear aimed into the raised hive cell (the flower tube at 61 cm leaves no more room).
-2. Shoot the 4 preloaded balls (about 1.3 m to the cell).
-3. Back off 60 cm (a partner may stand at the wall between us and the zone), turn right 90°, drive 1.23 m, turn left 90°, drive 50 cm toward the wall.
-4. The robot ends partly in the loading zone and not touching the wall: PARK 5 + LEAVE 3.
+1. Start with the intake against our drivers' wall, perpendicular to it, 97 cm from its middle toward the audience (behind the flower tube).
+2. Turn 24° left so the rear points into the open end of the raised hive cell (about 1.4 m away). The cell already holds 3 nectar, so 3 more balls tip the hive.
+3. Shoot the 4 preloaded balls: HIVE TIP 20.
+4. Back off 66 cm, turn right, drive 1.62 m (80 cm from the wall, clear of a partner robot), turn left, drive 50 cm toward the wall.
+5. The robot ends partly in the loading zone and not touching the wall: PARK 5 + LEAVE 3.
 
-In the game the whole route takes about 12 of the 30 seconds.
+In the game the whole route takes about 15 of the 30 seconds; in a 2 vs 2 match the alliance scores 31 in AUTO.
 
 The other robots (Vector T with a turret, Pulse with a belt, Atlas with a lift) are training opponents.
 
