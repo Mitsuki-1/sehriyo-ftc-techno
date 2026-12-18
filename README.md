@@ -54,7 +54,7 @@ The AUTO strategy **Like RobotAuto** (default for the first red robot) runs the 
 
 1. Start with the intake against our drivers' wall, 32 cm from its middle toward the audience, rear aimed into the raised hive cell (the flower tube at 61 cm leaves no more room).
 2. Shoot the 4 preloaded balls (about 1.3 m to the cell).
-3. Back off 15 cm, turn right 90°, drive 1.23 m along the wall, turn left 90°, move 5 cm toward the wall.
+3. Back off 60 cm (a partner may stand at the wall between us and the zone), turn right 90°, drive 1.23 m, turn left 90°, drive 50 cm toward the wall.
 4. The robot ends partly in the loading zone and not touching the wall: PARK 5 + LEAVE 3.
 
 In the game the whole route takes about 12 of the 30 seconds.

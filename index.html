@@ -7116,9 +7116,9 @@ function awayFromWall(r){
 }
 // AUTO of our real robot (TeamCode/RobotAuto.java, plan МАТЧ), with the same field geometry:
 // start with the intake against the own drivers' wall 32 cm toward the audience (the flower tube at 61 cm
-// blocks more), rear aimed into the raised cell; shoot, back off 15 cm, right 90°, 1.23 m along the wall, left 90°, 5 cm in:
+// blocks more), rear aimed into the raised cell; shoot, back off 60 cm (a partner may stand by the wall), right 90°, 1.23 m, left 90°, 50 cm to the wall:
 // partly in the loading zone and not touching the wall (PARK + LEAVE).
-const ROBOT_AUTO=[{shoot:7},{drive:-.15},{turn:-90},{drive:1.23},{turn:90},{drive:.05}];
+const ROBOT_AUTO=[{shoot:7},{drive:-.6},{turn:-90},{drive:1.23},{turn:90},{drive:.5}];
 const angleDiff=a=>Math.atan2(Math.sin(a),Math.cos(a));
 class RealAuto{
  constructor(m,s){this.match=m;this.side=s;this.i=0;this.t=0;this.settle=0;this.step=null;this.want=null;this.state='robot'}
@@ -7127,7 +7127,7 @@ class RealAuto{
  pad(){
   const p=gB(),m=this.match,s=this.side,r=s.robot;if(m.phase!=='play')return p;
   const yaw=this.yaw();if(this.want===null)this.want=yaw;
-  const cmd=ROBOT_AUTO[this.i];if(!cmd)return p;
+  const cmd=ROBOT_AUTO[this.i];if(!cmd){this.done=true;return p}
   if(this.step!==cmd){this.step=cmd;this.t=0;this.settle=0;const q=r.body.translation();this.from={x:q.x,z:q.z};
    if(cmd.turn)this.want+=cmd.turn*Math.PI/180;
    this.dir={x:-Math.sin(this.want),z:-Math.cos(this.want)}}
@@ -7139,7 +7139,7 @@ class RealAuto{
    s.tele.launcherTarget=Math.max(800,Math.min(2000,Math.round(rn(Math.hypot(q.x-mouth.x,q.z-mouth.z)))));
    const empty=!r.stored.length&&!r.feeding;this.settle=empty?this.settle+Di:0;
    if(this.settle>.4||this.t>cmd.shoot){next();return p}
-   p.right_bumper=true;return p;
+   p.right_bumper=true;p.right_stick_x=hold;return p;
   }
   if(cmd.drive!==undefined){
    const q=r.body.translation(),done=(q.x-this.from.x)*this.dir.x+(q.z-this.from.z)*this.dir.z,rest=cmd.drive-done;
@@ -7164,7 +7164,9 @@ function prepareMatch(m,full){
    setChassis(m.arena,s);installKit(m,s);
    if(!full)continue;
    const sign=CI[s.team].sign;
-   s.start={x:sign*(NI.H-.223),z:sign*(s.slot?.10:-1.17),yaw:sign*Math.PI/2};
+   const ourFirst=ZA.models[s.team+'0']==='gobilda'&&ZA.strategy[s.team+'0']==='robot';
+   // next to our RobotAuto start the partner moves 20 cm toward the loading zone, so the robots do not touch
+   s.start={x:sign*(NI.H-.223),z:sign*(s.slot?(ourFirst?.30:.10):-1.17),yaw:sign*Math.PI/2};
    s.robot.start=s.start;
    m.home(s);
    s.last={...s.start};
@@ -7242,6 +7244,9 @@ zE.prototype.tally=function(final){
 function controlAtTick(match,s,index){
  if(match.period==='auto'){
    const driver=match.autoDrivers[index];
+   // the partner of our RobotAuto robot waits until our route is done (both use the same wall) and leaves the
+   // loading zone to us at the end: the zone is 58 cm long and holds one robot. Teams agree on this before a match.
+   if(s.slot===1&&match.autoDrivers[index-1] instanceof RealAuto&&match.sides[index-1]?.team===s.team&&(!match.autoDrivers[index-1].done&&match.left>12||match.left<8))return gB();
    if(s.strategy==='code')return programPad(match,s,driver);
    return s.strategy==='stay'?gB():driver.pad();
  }
