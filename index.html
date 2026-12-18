@@ -1387,6 +1387,11 @@ const textPack={
   "AUTO strategy",
   "AUTO strategiyasi"
  ],
+ "robot": [
+  "Как RobotAuto: бросок, LEAVE, PARK",
+  "Like RobotAuto: shoot, LEAVE, PARK",
+  "RobotAuto kabi: otish, LEAVE, PARK"
+ ],
  "cycle": [
   "Собирать, набирать очки и парковаться",
   "Collect, score and park",
@@ -2482,7 +2487,7 @@ function setPanel(){
  if(popup.tab==='visual')items+=(NC.flat?'<p class="note">'+tx('flat')+'</p>':select('cam',['chase','driver','shared'])+range('follow',75,130,5)+flag('map')+flag('shake')+select('quality',['auto','low','high']))+flag('sound')+range('volume',0,100,1);
  if(popup.tab==='input')items+=flag('vibration')+range('deadzone',0,25,1)+'<p class="note">'+tx('joinNote')+'</p>';
  if(popup.tab==='playOpt'&&rI==='menu'&&ZA.fullMatch&&ZA.mode!=='free'){
-  items+='<h3 class="sub">'+tx('strategies')+'</h3>'+ci(ZA.mode).filter(s=>ZA.seats[s.id]!=='none').map(s=>'<label class="pref"><span class="'+s.team+'">'+tx(s.team)+' · 0'+(s.slot+1)+'</span><select data-strategy="'+s.id+'">'+options(['cycle','park','stay',...(ZA.scripts[s.id]?['code']:[])].map(k=>[k,tx(k)]),ZA.strategy[s.id])+'</select></label>').join('')+'<p class="note">'+tx('autoInfo')+'</p>';
+  items+='<h3 class="sub">'+tx('strategies')+'</h3>'+ci(ZA.mode).filter(s=>ZA.seats[s.id]!=='none').map(s=>'<label class="pref"><span class="'+s.team+'">'+tx(s.team)+' · 0'+(s.slot+1)+'</span><select data-strategy="'+s.id+'">'+options([...(ZA.models[s.id]==='gobilda'&&s.slot===0?['robot']:[]),'cycle','park','stay',...(ZA.scripts[s.id]?['code']:[])].map(k=>[k,tx(k)]),ZA.strategy[s.id])+'</select></label>').join('')+'<p class="note">'+tx('autoInfo')+'</p>';
  }
  return items;
 }
@@ -6889,7 +6894,7 @@ const defaults={contact:false,autoRef:true,manualNectar:false,lang:'ru',fullMatc
  shake:true,map:true,hints:true,telemetry:true,quality:'auto',grip:100,brake:'brake',sag:true,jams:true,
  vibration:true, deadzone:5, follow:100, speed:1,
  models:{red0:'gobilda',red1:'atlas',blue0:'vector',blue1:'pulse'},
- strategy:{red0:'cycle',red1:'cycle',blue0:'cycle',blue1:'cycle'}};
+ strategy:{red0:'robot',red1:'cycle',blue0:'cycle',blue1:'cycle'}};
 const touchHardware=()=>Boolean(globalThis.matchMedia?.('(pointer:coarse)').matches||navigator.maxTouchPoints>0);
 const defaultSeats={red0:touchHardware()?'touch':'left',red1:'bot:normal',blue0:'bot:easy',blue1:'bot:easy'};
 function loadSetup(){
@@ -6904,7 +6909,7 @@ function loadSetup(){
    if((typeof old.seats?.[id]==='string'&&/^pad:[0-9]{1,2}$/.test(old.seats[id]))||['left','right','touch','bot:normal','bot:easy','bot:hard','none'].includes(old.seats?.[id]))s.seats[id]=old.seats[id];
    if(Object.keys(chassisSpec).includes(old.models?.[id]))s.models[id]=old.models[id];
    if(!compileAuto(old.scripts?.[id]).err)s.scripts[id]=old.scripts[id];
-   if(['cycle','park','stay'].includes(old.strategy?.[id])||old.strategy?.[id]==='code'&&s.scripts[id])s.strategy[id]=old.strategy[id];
+   if(['cycle','park','stay','robot'].includes(old.strategy?.[id])||old.strategy?.[id]==='code'&&s.scripts[id])s.strategy[id]=old.strategy[id];
  }
  for(const key of ['left','right','touch']){
     const hits=YB.filter(x=>s.seats[x.id]===key);
@@ -7109,6 +7114,47 @@ function awayFromWall(r){
  const {p,reach}=footprint(r);
  return Math.max(Math.abs(p.x)+reach(SA(1)),Math.abs(p.z)+reach(SA(0,0,1)))<NI.H-.004;
 }
+// AUTO of our real robot (TeamCode/RobotAuto.java, plan МАТЧ), with the same field geometry:
+// start with the intake against the own drivers' wall 32 cm toward the audience (the flower tube at 61 cm
+// blocks more), rear aimed into the raised cell; shoot, back off 15 cm, right 90°, 1.23 m along the wall, left 90°, 5 cm in:
+// partly in the loading zone and not touching the wall (PARK + LEAVE).
+const ROBOT_AUTO=[{shoot:7},{drive:-.15},{turn:-90},{drive:1.23},{turn:90},{drive:.05}];
+const angleDiff=a=>Math.atan2(Math.sin(a),Math.cos(a));
+class RealAuto{
+ constructor(m,s){this.match=m;this.side=s;this.i=0;this.t=0;this.settle=0;this.step=null;this.want=null;this.state='robot'}
+ yaw(){const q=this.side.robot.body.rotation();return 2*Math.atan2(q.y,q.w)}
+ go(){}
+ pad(){
+  const p=gB(),m=this.match,s=this.side,r=s.robot;if(m.phase!=='play')return p;
+  const yaw=this.yaw();if(this.want===null)this.want=yaw;
+  const cmd=ROBOT_AUTO[this.i];if(!cmd)return p;
+  if(this.step!==cmd){this.step=cmd;this.t=0;this.settle=0;const q=r.body.translation();this.from={x:q.x,z:q.z};
+   if(cmd.turn)this.want+=cmd.turn*Math.PI/180;
+   this.dir={x:-Math.sin(this.want),z:-Math.cos(this.want)}}
+  this.t+=Di;
+  const err=angleDiff(this.want-yaw),hold=Math.max(-.5,Math.min(.5,-err*2.2));
+  const next=()=>{this.i++;this.step=null};
+  if(cmd.shoot){
+   const hive=m.arena.field.hives[s.team],mouth=Mg(s.team,hive.up),q=r.body.translation();
+   s.tele.launcherTarget=Math.max(800,Math.min(2000,Math.round(rn(Math.hypot(q.x-mouth.x,q.z-mouth.z)))));
+   const empty=!r.stored.length&&!r.feeding;this.settle=empty?this.settle+Di:0;
+   if(this.settle>.4||this.t>cmd.shoot){next();return p}
+   p.right_bumper=true;return p;
+  }
+  if(cmd.drive!==undefined){
+   const q=r.body.translation(),done=(q.x-this.from.x)*this.dir.x+(q.z-this.from.z)*this.dir.z,rest=cmd.drive-done;
+   if(Math.abs(rest)<.008||this.t>4){this.settle+=Di;if(this.settle>.25)next();return p}
+   const power=Math.sign(rest)*Math.max(.32,Math.min(.75,Math.abs(rest)/.25*.75));
+   p.left_stick_y=-power;p.right_stick_x=hold;return p;
+  }
+  if(cmd.turn){
+   const spin=Math.abs(r.body.angvel().y);
+   if(Math.abs(err)<.026&&spin<.3||this.t>4){this.settle+=Di;if(this.settle>.2)next();return p}
+   p.right_stick_x=Math.sign(-err)*Math.max(.42,Math.min(.85,Math.abs(err)*1.6));return p;
+  }
+  next();return p;
+ }
+}
 function prepareMatch(m,full){
  refMatch(m);m.full=full;m.period=full?'auto':m.mode==='free'?'free':'tele';m.left=full?30:m.seconds;
  m.autoStats={red:{leave:0,park:0},blue:{leave:0,park:0}};
@@ -7123,8 +7169,13 @@ function prepareMatch(m,full){
    m.home(s);
    s.last={...s.start};
    s.strategy=ZA.strategy[s.id]||'cycle';
+   if(s.strategy==='robot'&&!(s.robot.ours&&s.slot===0))s.strategy='cycle';
+   if(s.strategy==='robot'){
+     s.start={x:sign*(NI.H-GI.L/2-.002),z:-sign*.32,yaw:-sign*Math.PI/2};
+     s.robot.start=s.start;m.home(s);s.last={...s.start};
+   }
    if(s.strategy==='code')s.program=compileAuto(ZA.scripts[s.id]);
-   const bot=new hi(m,s,'hard');
+   const bot=s.strategy==='robot'?new RealAuto(m,s):new hi(m,s,'hard');
    if(s.strategy==='park')bot.go('park');
    m.autoDrivers.push(bot);
    s.robot.assist=false;
@@ -8905,6 +8956,7 @@ function renderStarterAsset(team){
 // The host runs the match as usual; the friend's robot sits on seat "net:1" and is driven by the
 // gamepad state the guest sends. The guest never steps physics: it draws the host's snapshots.
 // PeerJS only brokers the connection (room code); game data goes peer to peer over WebRTC.
+try{if(!localStorage.getItem('biobuzz.robotAuto.1')){for(const sl of YB)if(sl.slot===0&&ZA.models[sl.id]==='gobilda'&&ZA.strategy[sl.id]==='cycle')ZA.strategy[sl.id]='robot';No(Zi,ZA);localStorage.setItem('biobuzz.robotAuto.1','1')}}catch{}
 const NET_PREFIX='sehriyo-ftc-biobuzz-',NET_SEAT='net:1';
 const net={role:null,peer:null,conn:null,code:'',status:'idle',error:'',pad:gB(),snap:null,events:[],slot:null,playing:false,
   backup:null,sent:new Map(),tick:0,lastPad:'',padAt:0};

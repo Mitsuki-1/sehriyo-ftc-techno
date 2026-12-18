@@ -48,6 +48,17 @@ The intake also feeds the flywheel. The buttons match our real TeleOp program (`
 
 Every key can be changed in **Controls**.
 
+### AUTO, the same as on the real robot
+
+The AUTO strategy **Like RobotAuto** (default for the first red robot) runs the route of our real `RobotAuto.java`, computed from the official field drawing:
+
+1. Start with the intake against our drivers' wall, 32 cm from its middle toward the audience, rear aimed into the raised hive cell (the flower tube at 61 cm leaves no more room).
+2. Shoot the 4 preloaded balls (about 1.3 m to the cell).
+3. Back off 15 cm, turn right 90°, drive 1.23 m along the wall, turn left 90°, move 5 cm toward the wall.
+4. The robot ends partly in the loading zone and not touching the wall: PARK 5 + LEAVE 3.
+
+In the game the whole route takes about 12 of the 30 seconds.
+
 The other robots (Vector T with a turret, Pulse with a belt, Atlas with a lift) are training opponents.
 
 ## Credits
