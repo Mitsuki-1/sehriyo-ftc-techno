@@ -1387,6 +1387,11 @@ const textPack={
   "AUTO strategy",
   "AUTO strategiyasi"
  ],
+ "robot2": [
+  "Как RobotAuto: 2 переворота (4 мяча + 3 из угла, союзник докидывает)",
+  "Like RobotAuto: two tips (4 balls + 3 from the corner, the partner adds more)",
+  "RobotAuto kabi: 2 marta ag‘darish (4 to‘p + burchakdan 3, sherik qo‘shadi)"
+ ],
  "robot": [
   "Как RobotAuto: бросок, LEAVE, PARK",
   "Like RobotAuto: shoot, LEAVE, PARK",
@@ -1513,9 +1518,14 @@ const textPack={
   "mahovik aylanmoqda"
  ],
  "jog": [
-  "Подвести мячи к маховику",
-  "Stage the balls at the flywheel",
-  "To‘plarni mahovikka yaqinlashtirish"
+  "Подвод мячей вкл / выкл",
+  "Staging on / off",
+  "To‘plarni yaqinlashtirish yoq / o‘ch"
+ ],
+ "stageOn": [
+  "подвод мячей",
+  "staging",
+  "to‘plarni yaqinlashtirish"
  ],
  "lowPower": [
   "Сила 30%",
@@ -1573,9 +1583,9 @@ const textPack={
   "Sensorli panel / View"
  ],
  "guide": [
-  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ — маховик крутится постоянно, △ — подвести мячи к маховику (с разогнанным маховиком — выпустить один мяч), Create — рычаг R1, L2 — разворот на 180°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
-  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ keeps the flywheel spinning, △ stages the balls (with a spun-up flywheel it lets one ball out), Create toggles R1 lever mode, L2 spins 180°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
-  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ — mahovik doim aylanadi, △ — to‘plarni mahovikka yaqinlashtirish, Create — R1 richagi, L2 — 180° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
+  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ — маховик крутится постоянно, △ — подвод мячей вкл / выкл (с разогнанным маховиком выпускает по мячу), Create — рычаг R1, L2 — разворот на 180°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
+  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ keeps the flywheel spinning, △ toggles staging (with a spun-up flywheel it lets the balls out one by one), Create toggles R1 lever mode, L2 spins 180°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
+  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ — mahovik doim aylanadi, △ — to‘plarni yaqinlashtirish yoq / o‘ch, Create — R1 richagi, L2 — 180° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
  ],
  "go": [
   "Вперёд!",
@@ -2502,7 +2512,7 @@ function setPanel(){
  if(popup.tab==='visual')items+=(NC.flat?'<p class="note">'+tx('flat')+'</p>':select('cam',['chase','driver','shared'])+range('follow',75,130,5)+flag('map')+flag('shake')+select('quality',['auto','low','high']))+flag('sound')+range('volume',0,100,1);
  if(popup.tab==='input')items+=flag('vibration')+range('deadzone',0,25,1)+'<p class="note">'+tx('joinNote')+'</p>';
  if(popup.tab==='playOpt'&&rI==='menu'&&ZA.fullMatch&&ZA.mode!=='free'){
-  items+='<h3 class="sub">'+tx('strategies')+'</h3>'+ci(ZA.mode).filter(s=>ZA.seats[s.id]!=='none').map(s=>'<label class="pref"><span class="'+s.team+'">'+tx(s.team)+' · 0'+(s.slot+1)+'</span><select data-strategy="'+s.id+'">'+options([...(ZA.models[s.id]==='gobilda'&&s.slot===0?['robot']:[]),'cycle','park','stay',...(ZA.scripts[s.id]?['code']:[])].map(k=>[k,tx(k)]),ZA.strategy[s.id])+'</select></label>').join('')+'<p class="note">'+tx('autoInfo')+'</p>';
+  items+='<h3 class="sub">'+tx('strategies')+'</h3>'+ci(ZA.mode).filter(s=>ZA.seats[s.id]!=='none').map(s=>'<label class="pref"><span class="'+s.team+'">'+tx(s.team)+' · 0'+(s.slot+1)+'</span><select data-strategy="'+s.id+'">'+options([...(ZA.models[s.id]==='gobilda'&&s.slot===0?['robot2','robot']:[]),'cycle','park','stay',...(ZA.scripts[s.id]?['code']:[])].map(k=>[k,tx(k)]),ZA.strategy[s.id])+'</select></label>').join('')+'<p class="note">'+tx('autoInfo')+'</p>';
  }
  return items;
 }
@@ -3008,7 +3018,7 @@ this.root.append(g),setTimeout(()=>g.remove(),3400)}
      put(v.readings[1],fmt(r.voltage)+' '+tx('volt'));
     }
     const warn=performance.now()<v.warnTime;
-    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.preSpin?' · ○ '+tx('keepSpinOn'):'')+(t.jogActive?' · '+tx('jog'):'')+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 180°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
+    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.preSpin?' · ○ '+tx('keepSpinOn'):'')+(t.staging?' · △ '+tx('stageOn'):'')+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 180°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
      (r.jammed?'<span class="warn">'+tx('jam')+' '+qB(k.unjam)+'</span>':'')+(warn?'<span class="warn">'+tx('warn')+'</span>':'');
     if(v.chipText!==chips)v.chips.innerHTML=v.chipText=chips;
     const roleHint=r.kit!=='vector'?kitHint(s,v,m,put):'';
@@ -6909,7 +6919,7 @@ const defaults={contact:false,autoRef:true,manualNectar:false,lang:'ru',fullMatc
  shake:true,map:true,hints:true,telemetry:true,quality:'auto',grip:100,brake:'brake',sag:true,jams:true,
  vibration:true, deadzone:5, follow:100, speed:1,
  models:{red0:'gobilda',red1:'atlas',blue0:'vector',blue1:'pulse'},
- strategy:{red0:'robot',red1:'cycle',blue0:'cycle',blue1:'cycle'}};
+ strategy:{red0:'robot2',red1:'cycle',blue0:'cycle',blue1:'cycle'}};
 const touchHardware=()=>Boolean(globalThis.matchMedia?.('(pointer:coarse)').matches||navigator.maxTouchPoints>0);
 const defaultSeats={red0:touchHardware()?'touch':'left',red1:'bot:normal',blue0:'bot:easy',blue1:'bot:easy'};
 function loadSetup(){
@@ -6924,7 +6934,7 @@ function loadSetup(){
    if((typeof old.seats?.[id]==='string'&&/^pad:[0-9]{1,2}$/.test(old.seats[id]))||['left','right','touch','bot:normal','bot:easy','bot:hard','none'].includes(old.seats?.[id]))s.seats[id]=old.seats[id];
    if(Object.keys(chassisSpec).includes(old.models?.[id]))s.models[id]=old.models[id];
    if(!compileAuto(old.scripts?.[id]).err)s.scripts[id]=old.scripts[id];
-   if(['cycle','park','stay','robot'].includes(old.strategy?.[id])||old.strategy?.[id]==='code'&&s.scripts[id])s.strategy[id]=old.strategy[id];
+   if(['cycle','park','stay','robot','robot2'].includes(old.strategy?.[id])||old.strategy?.[id]==='code'&&s.scripts[id])s.strategy[id]=old.strategy[id];
  }
  for(const key of ['left','right','touch']){
     const hits=YB.filter(x=>s.seats[x.id]===key);
@@ -7136,35 +7146,50 @@ function awayFromWall(r){
 // The raised cell starts with 3 nectar at its back wall: a ball into the cell's edge bounces off them, so the
 // robot first turns 3.6° to aim at the middle of the cell. 3 nectar + 3 of our balls tip the hive.
 const ROBOT_AUTO=[{turn:24},{shoot:7},{drive:-.66},{turn:-114},{drive:1.62},{turn:90},{drive:.5}];
+// Two tips (RobotAuto plan "МАТЧ: 2 переворота"). Shoot the 4 preloads from the start (tip 1: 3 nectar + 4 pollen),
+// ride along our wall into the corner and collect the 3 balls lying at the audience wall (the 4th lies too close to
+// our wall), go around through the middle of our half to the far end, shoot them into the second cell (now raised and
+// empty: it needs 8 balls, so the partner adds its 4) from inside the loading zone, and stay there: PARK + LEAVE.
+// face: degrees from the start heading (0 = facing our wall, 90 = toward our drivers' right, i.e. a left turn).
+const ROBOT_AUTO2=[{face:24},{shoot:6},{face:70},{drive:.75,intake:true,power:.45,hold:false},{face:90},{drive:-.30},
+ {face:180},{drive:.45},{face:270},{drive:2.30},{face:360},{prespin:true},{drive:.35},{face:328},{shoot:5},{prespin:true}];
+ROBOT_AUTO2.helper=1;   // the partner may start once our first volley (step 1) is out
 const angleDiff=a=>Math.atan2(Math.sin(a),Math.cos(a));
 class RealAuto{
- constructor(m,s){this.match=m;this.side=s;this.i=0;this.t=0;this.settle=0;this.step=null;this.want=null;this.state='robot'}
+ // Steps: {turn:deg} relative, {face:deg} absolute from the start heading (0 = facing our wall, +90 = toward the
+ // audience side seen by our drivers' right... i.e. a left turn), {drive:m, intake, power, hold}, {shoot:s}, {prespin}.
+ constructor(m,s){this.match=m;this.side=s;this.i=0;this.t=0;this.settle=0;this.step=null;this.want=null;this.start=null;this.state='robot';this.route=RealAuto.route||(s.strategy==='robot2'?ROBOT_AUTO2:ROBOT_AUTO)}
  yaw(){const q=this.side.robot.body.rotation();return 2*Math.atan2(q.y,q.w)}
  go(){}
  pad(){
   const p=gB(),m=this.match,s=this.side,r=s.robot;if(m.phase!=='play')return p;
-  const yaw=this.yaw();if(this.want===null)this.want=yaw;
-  const cmd=ROBOT_AUTO[this.i];if(!cmd){this.done=true;return p}
+  const yaw=this.yaw();if(this.want===null){this.want=yaw;this.start=yaw}
+  const cmd=this.route[this.i];if(!cmd){this.done=true;return p}
   if(this.step!==cmd){this.step=cmd;this.t=0;this.settle=0;const q=r.body.translation();this.from={x:q.x,z:q.z};
    if(cmd.turn)this.want+=cmd.turn*Math.PI/180;
+   if(cmd.face!==undefined)this.want=this.start+cmd.face*Math.PI/180;
    this.dir={x:-Math.sin(this.want),z:-Math.cos(this.want)}}
   this.t+=Di;
-  const err=angleDiff(this.want-yaw),hold=Math.max(-.5,Math.min(.5,-err*2.2));
-  const next=()=>{this.i++;this.step=null};
+  const err=angleDiff(this.want-yaw),hold=cmd.hold===false?0:Math.max(-.5,Math.min(.5,-err*2.2));
+  const next=()=>{this.i++;this.step=null;if(cmd.hold===false)this.want=this.yaw()};
+  if(cmd.prespin){p.y=true;next();return p}
   if(cmd.shoot){
    const hive=m.arena.field.hives[s.team],mouth=Mg(s.team,hive.up),q=r.body.translation();
    s.tele.launcherTarget=Math.max(800,Math.min(2000,Math.round(rn(Math.hypot(q.x-mouth.x,q.z-mouth.z))+RealAuto.speedFix)));
-   const empty=!r.stored.length&&!r.feeding;this.settle=empty?this.settle+Di:0;
+   // keep: balls to keep for later (the first volley needs only 3: 3 nectar + 3 pollen tip the hive)
+   const empty=r.stored.length<=(cmd.keep||0)&&!r.feeding;this.settle=empty?this.settle+Di:0;
    if(this.settle>.4||this.t>cmd.shoot){next();return p}
-   p.right_bumper=true;p.right_stick_x=hold;return p;
+   // hold R1 until the last ball has left the flywheel: releasing early slows the flywheel and that ball falls short
+   if(!cmd.keep||r.stored.length>cmd.keep||r.feeding)p.right_bumper=true;p.right_stick_x=hold;return p;
   }
   if(cmd.drive!==undefined){
-   const q=r.body.translation(),done=(q.x-this.from.x)*this.dir.x+(q.z-this.from.z)*this.dir.z,rest=cmd.drive-done;
-   if(Math.abs(rest)<.008||this.t>4){this.settle+=Di;if(this.settle>.25)next();return p}
-   const power=Math.sign(rest)*Math.max(.32,Math.min(.75,Math.abs(rest)/.25*.75));
+   const q=r.body.translation(),done=(q.x-this.from.x)*this.dir.x+(q.z-this.from.z)*this.dir.z,rest=cmd.drive-done,top=cmd.power||.75;
+   if(cmd.intake&&r.stored.length+Number(!!r.feeding)<4)p.right_trigger=1;   // G407: never more than 4 balls
+   if(Math.abs(rest)<.008||this.t>1.5+Math.abs(cmd.drive)*1.6){this.settle+=Di;if(this.settle>.25)next();return p}
+   const power=Math.sign(rest)*Math.max(.32,Math.min(top,Math.abs(rest)/.25*top));
    p.left_stick_y=-power;p.right_stick_x=hold;return p;
   }
-  if(cmd.turn){
+  if(cmd.turn||cmd.face!==undefined){
    const spin=Math.abs(r.body.angvel().y);
    if(Math.abs(err)<.026&&spin<.3||this.t>4){this.settle+=Di;if(this.settle>.2)next();return p}
    p.right_stick_x=Math.sign(-err)*Math.max(.42,Math.min(.85,Math.abs(err)*1.6));return p;
@@ -7182,21 +7207,21 @@ function prepareMatch(m,full){
    setChassis(m.arena,s);installKit(m,s);
    if(!full)continue;
    const sign=CI[s.team].sign;
-   const ourFirst=ZA.models[s.team+'0']==='gobilda'&&ZA.strategy[s.team+'0']==='robot';
+   const ourFirst=ZA.models[s.team+'0']==='gobilda'&&['robot','robot2'].includes(ZA.strategy[s.team+'0']);
    // next to our RobotAuto start the partner moves 20 cm toward the loading zone, so the robots do not touch
    s.start={x:sign*(NI.H-.223),z:sign*(s.slot?(ourFirst?.30:.10):-1.17),yaw:sign*Math.PI/2};
    s.robot.start=s.start;
    m.home(s);
    s.last={...s.start};
    s.strategy=ZA.strategy[s.id]||'cycle';
-   if(s.strategy==='robot'&&!(s.robot.ours&&s.slot===0))s.strategy='cycle';
+   if((s.strategy==='robot'||s.strategy==='robot2')&&!(s.robot.ours&&s.slot===0))s.strategy='cycle';
    // our robot starts where the real one does, for the built-in route and for a typed AUTO program
-   if(s.strategy==='robot'||s.strategy==='code'&&s.robot.ours&&s.slot===0){
+   if(s.strategy==='robot'||s.strategy==='robot2'||s.strategy==='code'&&s.robot.ours&&s.slot===0){
      s.start={x:sign*(NI.H-GI.L/2-.002),z:-sign*.97,yaw:-sign*Math.PI/2};
      s.robot.start=s.start;m.home(s);s.last={...s.start};
    }
    if(s.strategy==='code')s.program=compileAuto(ZA.scripts[s.id]);
-   const bot=s.strategy==='robot'?new RealAuto(m,s):new hi(m,s,'hard');
+   const bot=s.strategy==='robot'||s.strategy==='robot2'?new RealAuto(m,s):new hi(m,s,'hard');
    if(s.strategy==='park')bot.go('park');
    m.autoDrivers.push(bot);
    s.robot.assist=false;
@@ -7266,7 +7291,9 @@ function controlAtTick(match,s,index){
    // the partner of our RobotAuto robot waits until our route is done (both use the same wall) and leaves the
    // loading zone to us at the end: the zone is 58 cm long and holds one robot. Teams agree on this before a match.
    const lead=match.sides[index-1],leadAuto=match.autoDrivers[index-1];
-   if(s.slot===1&&lead?.team===s.team&&lead.robot.ours&&(leadAuto instanceof RealAuto||lead.strategy==='code')&&(!leadAuto.done&&match.left>12||match.left<8))return gB();
+   // With the two-tip route (helper) the partner may go as soon as our first volley is out: it must add its balls to the second cell
+   const leadBusy=leadAuto instanceof RealAuto&&leadAuto.route.helper?leadAuto.i<=leadAuto.route.helper:!leadAuto?.done&&match.left>12;
+   if(s.slot===1&&lead?.team===s.team&&lead.robot.ours&&(leadAuto instanceof RealAuto||lead.strategy==='code')&&(leadBusy||match.left<8))return gB();
    if(s.strategy==='code')return programPad(match,s,driver);
    return s.strategy==='stay'?gB():driver.pad();
  }
@@ -8039,7 +8066,7 @@ class OurTeleOp extends XE{
   super.start(t);this.percent=OUR.DEFAULT;this.launcherTarget=Math.round(OUR.FULL_TPS*this.percent/100);
   this.leverMode=false;this.leverOn=false;this.prevB=this.prevR1=this.prevRight=this.prevL2=false;this.prevDpad=0;
   this.dpadAt=0;this.nextRepeat=0;this.spinning=false;this.spinTurned=0;this.spinYaw=0;this.spinStart=t;this.now=t;this.shooting=false;
-  this.prevBack=false;this.stageAt=-1e9;this.nextStage=0;this.staging=false;this.stageIntake=0;this.jogActive=false;this.jogTime=0;this.lastG=t;
+  this.prevBack=false;this.stageOn=false;this.stageAt=-1e9;this.nextStage=0;this.staging=false;this.stageIntake=0;this.jogActive=false;this.jogTime=0;this.lastG=t;
  }
  step(A,I,g,B){this.now=g;return super.step(A,I,g,B)}
  yaw(){const q=this.robot?.body.rotation();return q?2*Math.atan2(q.y,q.w):0}
@@ -8062,13 +8089,13 @@ class OurTeleOp extends XE{
  runMechanisms(A,I,g,B){
   const b=A.b||I.b,r1=A.right_bumper||I.right_bumper,unjam=A.x||I.x,y=A.y||I.y,back=A.back||I.back,
    up=A.dpad_up||I.dpad_up,down=A.dpad_down||I.dpad_down,left=A.dpad_left||I.dpad_left,right=A.dpad_right||I.dpad_right;
-  // △: stage the balls. A short intake push and a little release; holding it repeats the pushes
+  // △ toggles staging: while it is on, the intake gives a short push every 0.4 s and the flywheel turns slowly
   const stepWas=this.stageAt;
-  if(y&&!this.prevY){this.stageAt=g;this.nextStage=g+OUR.STAGE_REPEAT}
-  else if(y&&g>=this.nextStage){this.stageAt=this.nextStage;this.nextStage+=OUR.STAGE_REPEAT}
-  this.newPush=this.stageAt!==stepWas;
-  const inStep=g-this.stageAt,stepRuns=inStep<OUR.STAGE_PUSH_T+OUR.STAGE_BACK_T;
-  this.staging=y||stepRuns;this.stageIntake=inStep<OUR.STAGE_PUSH_T?OUR.STAGE_PUSH:stepRuns?OUR.STAGE_BACK:0;
+  if(y&&!this.prevY){this.stageOn=!this.stageOn;this.rumbles.push('blip');if(this.stageOn){this.stageAt=g;this.nextStage=g+OUR.STAGE_REPEAT}}
+  else if(this.stageOn&&g>=this.nextStage){this.stageAt=this.nextStage;this.nextStage+=OUR.STAGE_REPEAT}
+  this.newPush=this.stageOn&&this.stageAt!==stepWas;
+  const inStep=g-this.stageAt,stepRuns=this.stageOn&&inStep<OUR.STAGE_PUSH_T+OUR.STAGE_BACK_T;
+  this.staging=!!this.stageOn;this.stageIntake=!this.stageOn?0:inStep<OUR.STAGE_PUSH_T?OUR.STAGE_PUSH:stepRuns?OUR.STAGE_BACK:0;
   const dp=up===down?0:up?1:-1;
   if(dp&&dp!==this.prevDpad){this.percent+=dp*OUR.STEP;this.dpadAt=g;this.nextRepeat=OUR.REPEAT_DELAY}
   else if(dp&&g-this.dpadAt>=this.nextRepeat){this.percent+=dp*OUR.STEP;this.nextRepeat+=OUR.REPEAT_EVERY}
@@ -9009,6 +9036,7 @@ function renderStarterAsset(team){
 // The host runs the match as usual; the friend's robot sits on seat "net:1" and is driven by the
 // gamepad state the guest sends. The guest never steps physics: it draws the host's snapshots.
 // PeerJS only brokers the connection (room code); game data goes peer to peer over WebRTC.
+try{if(!localStorage.getItem('biobuzz.robotAuto.2')){for(const sl of YB)if(sl.slot===0&&ZA.models[sl.id]==='gobilda'&&['cycle','robot'].includes(ZA.strategy[sl.id]))ZA.strategy[sl.id]='robot2';No(Zi,ZA);localStorage.setItem('biobuzz.robotAuto.2','1');localStorage.setItem('biobuzz.robotAuto.1','1')}}catch{}
 try{if(!localStorage.getItem('biobuzz.robotAuto.1')){for(const sl of YB)if(sl.slot===0&&ZA.models[sl.id]==='gobilda'&&ZA.strategy[sl.id]==='cycle')ZA.strategy[sl.id]='robot';No(Zi,ZA);localStorage.setItem('biobuzz.robotAuto.1','1')}}catch{}
 const NET_PREFIX='sehriyo-ftc-biobuzz-',NET_SEAT='net:1';
 const net={role:null,peer:null,conn:null,code:'',status:'idle',error:'',pad:gB(),snap:null,events:[],slot:null,playing:false,
