@@ -8075,7 +8075,7 @@ function rulebook(){
 // Three different scoring paths. All driver and bot commands pass through the
 // same gamepad state and the same 120 Hz rigid-body world.
 // Team Sehriyo's real robot (TeamCode/RobotTeleOp.java): fixed rear launcher, the intake feeds it.
-// ○ toggles R1 lever mode, D-pad up/down 5% steps with hold-repeat, D-pad left 100%, right 30%,
+// D-pad up/down 5% steps with hold-repeat, D-pad left 100%, right 30%,
 // L2 toggles reverse mode (R1 runs the flywheel backwards, R2 the intake), R3 spins 180° in place. ○ keeps the flywheel spinning, △ stages the balls (slow flywheel, short intake pushes
 // with a little release; with a spun-up flywheel each push lets one ball out),
 // Create toggles R1 lever mode. 100% is scaled to this field's ballistics: it scores from about 3 m.
@@ -8138,7 +8138,7 @@ class OurTeleOp extends XE{
   // ○: the flywheel keeps spinning; once it is up to speed, R1 feeds at once
   if(b&&!this.prevB){this.preSpin=!this.preSpin;this.rumbles.push('blip')}
   // Create: R1 lever mode
-  if(back&&!this.prevBack){this.leverMode=!this.leverMode;this.leverOn=this.leverMode&&r1;this.rumbles.push('blip')}
+  if(back&&!this.prevBack){this.leverMode=!this.leverMode;this.leverOn=this.leverMode&&r1&&!this.backMode;this.rumbles.push('blip')}
   else if(this.leverMode&&!this.backMode&&r1&&!this.prevR1)this.leverOn=!this.leverOn;
   this.prevB=b;this.prevBack=back;this.prevR1=r1;
   const shoot=!this.backMode&&(this.leverMode?this.leverOn:r1);this.shooting=shoot;
