@@ -1542,6 +1542,16 @@ const textPack={
   "Spin 180°",
   "180° burilish"
  ],
+ "backMode": [
+  "Режим НАЗАД вкл / выкл (R1, R2 — назад)",
+  "Reverse mode on / off (R1, R2 run backwards)",
+  "Orqaga rejimi yoq / o‘ch (R1, R2 orqaga)"
+ ],
+ "backOn": [
+  "режим НАЗАД: R1 — маховик, R2 — захват",
+  "reverse mode: R1 flywheel, R2 intake",
+  "orqaga rejimi: R1 mahovik, R2 tutqich"
+ ],
  "leverOn": [
   "рычаг",
   "lever",
@@ -1583,9 +1593,9 @@ const textPack={
   "Sensorli panel / View"
  ],
  "guide": [
-  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ — маховик крутится постоянно, △ — подвод мячей вкл / выкл (с разогнанным маховиком выпускает по мячу), Create — рычаг R1, L2 — разворот на 180°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
-  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ keeps the flywheel spinning, △ toggles staging (with a spun-up flywheel it lets the balls out one by one), Create toggles R1 lever mode, L2 spins 180°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
-  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ — mahovik doim aylanadi, △ — to‘plarni yaqinlashtirish yoq / o‘ch, Create — R1 richagi, L2 — 180° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
+  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ — маховик крутится постоянно, △ — подвод мячей вкл / выкл (с разогнанным маховиком выпускает по мячу), Create — рычаг R1, L2 — режим НАЗАД вкл / выкл (в нём R1 крутит маховик назад, R2 — захват назад: так выходит застрявший мяч), R3 — разворот на 180°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
+  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ keeps the flywheel spinning, △ toggles staging (with a spun-up flywheel it lets the balls out one by one), Create toggles R1 lever mode, L2 toggles reverse mode (R1 then runs the flywheel backwards and R2 the intake, to free a stuck ball), R3 spins 180°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
+  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ — mahovik doim aylanadi, △ — to‘plarni yaqinlashtirish yoq / o‘ch, Create — R1 richagi, L2 — orqaga rejimi yoq / o‘ch (unda R1 mahovikni, R2 tutqichni orqaga aylantiradi), R3 — 180° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
  ],
  "go": [
   "Вперёд!",
@@ -2650,7 +2660,7 @@ function newTouchPanel(side){
  const controls=qg('touchPanel '+side.team,
   '<div class="touchStick" role="group" aria-label="'+tx('touchMove')+'"><em>▲</em><strong>•</strong><em>▼</em></div>'+
   '<div class="touchCluster"><div class="touchExtra" hidden>'+
-  button('out',side.robot.ours?'spin360':'out',true)+button('a','flip',true)+button('x','unjam',true)+button('b',side.robot.ours?'keepSpin':'stop',true)+
+  button('out',side.robot.ours?'backMode':'out',true)+(side.robot.ours?button('recenter','spin360',true):'')+button('a','flip',true)+button('x','unjam',true)+button('b',side.robot.ours?'keepSpin':'stop',true)+
   (side.robot.kit==='vector'&&!side.robot.ours?button('cw','rotL',true)+button('ccw','rotR',true)+button('recenter','zeroT',true):'')+(side.robot.kit==='vector'?button('dpad_up','more',true)+button('dpad_down','less',true):'')+(side.robot.ours?button('y','jog',true)+button('back','lever',true)+button('dpad_left','resetPower',true)+button('dpad_right','lowPower',true):'')+
   '</div><div class="touchPrimary"><button type="button" class="touchExpand" aria-expanded="false" aria-label="'+tx('touchMore')+'">⋯</button>'+
   button('in','touchIntake')+button('right_bumper','touchScore')+'</div></div>');
@@ -3018,7 +3028,7 @@ this.root.append(g),setTimeout(()=>g.remove(),3400)}
      put(v.readings[1],fmt(r.voltage)+' '+tx('volt'));
     }
     const warn=performance.now()<v.warnTime;
-    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.preSpin?' · ○ '+tx('keepSpinOn'):'')+(t.staging?' · △ '+tx('stageOn'):'')+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 180°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
+    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.preSpin?' · ○ '+tx('keepSpinOn'):'')+(t.staging?' · △ '+tx('stageOn'):'')+(t.backMode?' · L2 '+tx('backOn'):'')+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 180°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
      (r.jammed?'<span class="warn">'+tx('jam')+' '+qB(k.unjam)+'</span>':'')+(warn?'<span class="warn">'+tx('warn')+'</span>':'');
     if(v.chipText!==chips)v.chips.innerHTML=v.chipText=chips;
     const roleHint=r.kit!=='vector'?kitHint(s,v,m,put):'';
@@ -8066,7 +8076,7 @@ function rulebook(){
 // same gamepad state and the same 120 Hz rigid-body world.
 // Team Sehriyo's real robot (TeamCode/RobotTeleOp.java): fixed rear launcher, the intake feeds it.
 // ○ toggles R1 lever mode, D-pad up/down 5% steps with hold-repeat, D-pad left 100%, right 30%,
-// L2 spins 180° in place. ○ keeps the flywheel spinning, △ stages the balls (slow flywheel, short intake pushes
+// L2 toggles reverse mode (R1 runs the flywheel backwards, R2 the intake), R3 spins 180° in place. ○ keeps the flywheel spinning, △ stages the balls (slow flywheel, short intake pushes
 // with a little release; with a spun-up flywheel each push lets one ball out),
 // Create toggles R1 lever mode. 100% is scaled to this field's ballistics: it scores from about 3 m.
 const OUR={FULL_TPS:1650,DEFAULT:100,MIN:30,LOW:30,STEP:5,REPEAT_DELAY:.5,REPEAT_EVERY:.3,READY_GAP:50,FEED:1,UNJAM:-.6,
@@ -8078,16 +8088,17 @@ if(/[?&]debug/.test(location.search))Object.defineProperty(window,'__sim',{get:(
 class OurTeleOp extends XE{
  start(t){
   super.start(t);this.percent=OUR.DEFAULT;this.launcherTarget=Math.round(OUR.FULL_TPS*this.percent/100);
-  this.leverMode=false;this.leverOn=false;this.prevB=this.prevR1=this.prevRight=this.prevL2=false;this.prevDpad=0;
+  this.leverMode=false;this.leverOn=false;this.prevB=this.prevR1=this.prevRight=this.prevL2=this.prevSpin=this.backMode=this.flyBack=false;this.prevDpad=0;
   this.dpadAt=0;this.nextRepeat=0;this.spinning=false;this.spinTurned=0;this.spinYaw=0;this.spinStart=t;this.now=t;this.shooting=false;
   this.prevBack=false;this.stageOn=false;this.stageAt=-1e9;this.nextStage=0;this.staging=false;this.stageIntake=0;this.jogActive=false;this.jogTime=0;this.lastG=t;
  }
  step(A,I,g,B){this.now=g;return super.step(A,I,g,B)}
  yaw(){const q=this.robot?.body.rotation();return q?2*Math.atan2(q.y,q.w):0}
  driveChassis(A){
-  const l2=A.left_trigger>.5;
-  if(l2&&!this.prevL2){if(this.spinning)this.spinning=false;else{this.spinning=true;this.spinTurned=0;this.spinYaw=this.yaw();this.spinStart=this.now}}
-  this.prevL2=l2;
+  // R3 spins 180°; a second press cancels
+  const spin=!!A.recenter;
+  if(spin&&!this.prevSpin){if(this.spinning)this.spinning=false;else{this.spinning=true;this.spinTurned=0;this.spinYaw=this.yaw();this.spinStart=this.now}}
+  this.prevSpin=spin;
   if(this.spinning&&(Math.abs(A.left_stick_y)>.5||Math.abs(A.right_stick_x)>.5))this.spinning=false;
   if(this.spinning&&this.spinStep()){this.prevA=A.a;return}
   super.driveChassis(A);
@@ -8102,7 +8113,13 @@ class OurTeleOp extends XE{
  }
  runMechanisms(A,I,g,B){
   const b=A.b||I.b,r1=A.right_bumper||I.right_bumper,unjam=A.x||I.x,y=A.y||I.y,back=A.back||I.back,
-   up=A.dpad_up||I.dpad_up,down=A.dpad_down||I.dpad_down,left=A.dpad_left||I.dpad_left,right=A.dpad_right||I.dpad_right;
+   up=A.dpad_up||I.dpad_up,down=A.dpad_down||I.dpad_down,left=A.dpad_left||I.dpad_left,right=A.dpad_right||I.dpad_right,
+   r2=Math.max(A.right_trigger||0,I.right_trigger||0);
+  // L2 of either pad toggles reverse mode: R1 runs the flywheel backwards (frees a jam), R2 the intake; nothing runs forward
+  const l2=Math.max(A.left_trigger||0,I.left_trigger||0)>(this.prevL2?.2:.5);
+  if(l2&&!this.prevL2){this.backMode=!this.backMode;this.leverOn=false;this.rumbles.push('blip')}
+  this.prevL2=l2;
+  const flyBack=unjam||this.backMode&&r1,intakeBack=unjam?1:this.backMode&&r2>.1?r2:0;this.flyBack=flyBack;
   // △ toggles staging: while it is on, the intake gives a short push every 0.4 s and the flywheel turns slowly
   const stepWas=this.stageAt;
   if(y&&!this.prevY){this.stageOn=!this.stageOn;this.rumbles.push('blip');if(this.stageOn){this.stageAt=g;this.nextStage=g+OUR.STAGE_REPEAT}}
@@ -8122,28 +8139,28 @@ class OurTeleOp extends XE{
   if(b&&!this.prevB){this.preSpin=!this.preSpin;this.rumbles.push('blip')}
   // Create: R1 lever mode
   if(back&&!this.prevBack){this.leverMode=!this.leverMode;this.leverOn=this.leverMode&&r1;this.rumbles.push('blip')}
-  else if(this.leverMode&&r1&&!this.prevR1)this.leverOn=!this.leverOn;
+  else if(this.leverMode&&!this.backMode&&r1&&!this.prevR1)this.leverOn=!this.leverOn;
   this.prevB=b;this.prevBack=back;this.prevR1=r1;
-  const shoot=this.leverMode?this.leverOn:r1;this.shooting=shoot;
-  this.jogActive=this.staging&&!unjam&&!shoot&&!this.preSpin;
+  const shoot=!this.backMode&&(this.leverMode?this.leverOn:r1);this.shooting=shoot;
+  this.jogActive=this.staging&&!this.backMode&&!unjam&&!shoot&&!this.preSpin;
   const dt=Math.max(0,g-this.lastG);this.lastG=g;
   if(this.jogActive){this.jogTime+=dt;if(this.robot?.jammed&&this.jogTime>OUR.JOG_FREE){this.robot.jammed=false;this.robot.feedTimer=0;this.jogTime=0}}
-  const ready=this.runLauncher((shoot||this.preSpin)&&!unjam,g,B);
+  const ready=this.runLauncher((shoot||this.preSpin&&!this.backMode)&&!flyBack,g,B);
   if(ready&&!this.wasReady&&!shoot)this.rumbles.push('ready');
   this.wasReady=this.ready=ready;
-  let n=Math.max(A.right_trigger,I.right_trigger)-I.left_trigger,w=0;
+  let n=this.backMode?0:r2,w=0;
   if(shoot){n=ready?OUR.FEED:Math.min(n,0);w=ready?OUR.FEED:0}
-  const byHand=Math.max(A.right_trigger,I.right_trigger)>.1||I.left_trigger>.1;
-  if(this.staging&&!shoot&&!unjam&&!byHand&&(!this.preSpin||ready)){n=this.stageIntake;w=this.preSpin&&ready&&this.stageIntake>0?OUR.FEED:0;
+  if(this.staging&&!this.backMode&&!shoot&&!unjam&&r2<=.1&&(!this.preSpin||ready)){n=this.stageIntake;w=this.preSpin&&ready&&this.stageIntake>0?OUR.FEED:0;
    // with a spun-up flywheel each push lets exactly one ball out, like on the robot
    if(w>0&&this.newPush&&this.robot)this.robot.feedTimer=Math.max(this.robot.feedTimer,.2)}
-  if(unjam){n=OUR.UNJAM;w=OUR.UNJAM}
+  if(intakeBack>0)n=OUR.UNJAM*intakeBack;
+  if(flyBack)w=OUR.UNJAM;
   this.intake=Gn(n,-1,1);this.windmill=w;
  }
  runLauncher(on,g,B){
   this.launcherFault=false;this.launcherCommand=on?this.launcherTarget:this.jogActive?Math.round(OUR.FULL_TPS*OUR.STAGE_FLY):0;
   const ok=on&&B>=this.launcherTarget-OUR.READY_GAP;
-  this.launcherState=ok?'ГОТОВ':on?'разгон':this.jogActive?'подвожу мячи':'выкл';return ok;
+  this.launcherState=ok?'ГОТОВ':on?'разгон':this.flyBack?'НАЗАД':this.jogActive?'подвожу мячи':'выкл';return ok;
  }
 }
 function installKit(m,s){
@@ -8824,8 +8841,8 @@ const actionLabels={up:'forward',down:'reverse',turnL:'turnL',turnR:'turnR',in:'
  dpad_up:'more',dpad_down:'less',dpad_left:'resetPower',dpad_right:'lowPower',back:'lever',cam:'cam'};
 const prefKey='biobuzz.bindings.4',bindingData=readBindings();
 function padSeat(id){return id?.startsWith('pad:')}
-// Team Sehriyo's robot uses other meanings for ○ and L2 (see OurTeleOp).
-const ourActionLabels={b:'keepSpin',y:'jog',out:'spin360'};
+// Team Sehriyo's robot uses other meanings for ○, L2 and R3 (see OurTeleOp).
+const ourActionLabels={b:'keepSpin',y:'jog',out:'backMode',recenter:'spin360'};
 function ourDevice(id){return Object.entries(ZA.seats||{}).some(([sid,seat])=>(seat===id||seat==='pad'&&id==='pad:0')&&ZA.models[sid]==='gobilda')}
 function baseKeys(id){return padSeat(id)?keyProfile.pad:keyProfile[id]}
 function readBindings(){
@@ -8898,7 +8915,7 @@ function bindingPanel(){
  const selection=pad?'<select class="padSelect" data-device="pad" aria-label="'+tx('pad')+'">'+
    options(devices.map(n=>[n,tx('pad')+' '+(n+1)+' · '+(pads.find(p=>p.index===n)?tx('joined'):tx('noPad'))]),+id.slice(4))+'</select>':'';
  const ours=ourDevice(id),entries=Object.entries(actionLabels)
-   .filter(([k])=>keys[k]&&!(ours&&['cw','ccw','recenter'].includes(k))&&(!['dpad_right','back'].includes(k)||ours))
+   .filter(([k])=>keys[k]&&!(ours&&['cw','ccw'].includes(k))&&(!['dpad_right','back'].includes(k)||ours))
    .map(([k,t])=>[k,ours&&ourActionLabels[k]||t]);
  let rows=pad?Object.keys(driveAxes).map(name=>'<label><span>'+tx(name)+'</span><select data-axis="'+name+'">'+
   options([0,1,2,3].map(n=>[n,axisCaption(n)]),axes[name])+'</select></label>').join(''):'';

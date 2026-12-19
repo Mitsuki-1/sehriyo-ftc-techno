@@ -35,15 +35,16 @@ The intake also feeds the flywheel. The buttons match our real TeleOp program (`
 | Gamepad | Keyboard (WASD side) | Action |
 |---|---|---|
 | Left stick / right stick | W S / A D | Drive / turn |
-| R2 | R | Intake in |
-| R1 (hold) | Space | Spin up the flywheel and feed balls once it is ready |
+| R2 | R | Intake in (in reverse mode: intake backwards) |
+| R1 (hold) | Space | Spin up the flywheel and feed balls once it is ready (in reverse mode: flywheel backwards) |
 | ○ | C | Keep the flywheel spinning (on / off); once it is up to speed R1 feeds at once |
 | △ | E | Staging on / off: while on, the flywheel turns slowly and the intake gives a short push (with a little release) every 0.4 s, so 3–4 balls move up without jamming; with a spun-up flywheel the balls go out one by one |
 | Create | G | Lever mode: each R1 press turns shooting on or off |
 | D-pad ↑ / ↓ | 2 / 1 | Flywheel power ±5% (hold to repeat) |
 | D-pad ← / → | 3 / 4 | Flywheel power 100% / 30% |
-| L2 | F | Spin 180° in place |
-| □ | X | Unjam: intake runs backwards |
+| L2 | F | Reverse mode on / off, for a stuck ball: R1 runs the flywheel backwards, R2 the intake, nothing runs forward. Press L2 again for normal mode |
+| R3 | U | Spin 180° in place |
+| □ (hold) | X | Flywheel and intake backwards at once, in any mode |
 | ✕ | Q | Swap front and back |
 | L1 | Z or Shift | Slow mode |
 
