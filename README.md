@@ -63,14 +63,14 @@ In the game the whole route takes about 15 of the 30 seconds; in a 2 vs 2 match 
 
 ### AUTO with two tips (default)
 
-The default AUTO strategy, **two tips**, follows the `МАТЧ: 2 ПЕРЕВОРОТА` plan of `RobotAuto.java`:
+The default AUTO strategy, **two tips**, follows the `МАТЧ: 2 ПЕРЕВОРОТА` plan of `RobotAuto.java`. Our robot tips the hive twice on its own:
 
-1. Shoot the 4 preloads from the start: 3 nectar + 4 pollen tip the hive (+20).
-2. Ride along our wall into the corner and collect the 3 balls lying at the audience wall (the 4th lies too close to our wall).
-3. Drive through the middle of our half to the far end and shoot them into the second cell, which is now raised and empty.
-4. Stay in the loading zone, off the wall: PARK + LEAVE. The route takes about 26 s in the game.
+1. Shoot the 4 preloads from the start (the flywheel spins from the first second): 3 nectar + 4 pollen tip the hive (+20).
+2. Turn to the flower tube by our wall, 39 cm away, and pull its 4 pollen.
+3. Drive out to a corridor 80 cm from our wall (clear of the partner), along it to the far side, and shoot the 4 balls into the second cell, which is now raised and empty.
+4. Pull the 4 pollen of the far flower at the far wall on our half, back off 20 cm and shoot them: the second tip (+20).
 
-The empty second cell needs 8 balls, so the second tip comes when the partner adds its own 4–5 balls. In a 2 vs 2 bot match with a shooting partner the alliance scores up to 51 in AUTO; without that help our robot still scores 28 and leaves 3 balls in the second cell for TELEOP.
+It takes about 27 of the 30 seconds. The robot ends near the far flower, off the wall: LEAVE, but no PARK. In bot matches it scored 43 alone and up to 51 with a partner, with two tips in 8 of 9 runs. The partner should stay off our two flowers and our corridor until the route is done.
 
 The other robots (Vector T with a turret, Pulse with a belt, Atlas with a lift) are training opponents.
 
