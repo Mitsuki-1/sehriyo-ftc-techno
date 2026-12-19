@@ -38,7 +38,7 @@ The intake also feeds the flywheel. The buttons match our real TeleOp program (`
 | R2 | R | Intake in |
 | R1 (hold) | Space | Spin up the flywheel and feed balls once it is ready |
 | ○ | C | Keep the flywheel spinning (on / off); once it is up to speed R1 feeds at once |
-| △ | E | Turn the flywheel in a small step to free a stuck ball; hold for repeated steps |
+| △ | E | Stage the balls: slow flywheel, short intake pushes with a little release so 3–4 balls do not jam; with a spun-up flywheel each push lets one ball out |
 | Create | G | Lever mode: each R1 press turns shooting on or off |
 | D-pad ↑ / ↓ | 2 / 1 | Flywheel power ±5% (hold to repeat) |
 | D-pad ← / → | 3 / 4 | Flywheel power 100% / 30% |

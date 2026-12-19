@@ -1513,9 +1513,9 @@ const textPack={
   "mahovik aylanmoqda"
  ],
  "jog": [
-  "Шаг маховика (отлепить мяч)",
-  "Flywheel step (free a ball)",
-  "Mahovik qadami (to‘pni bo‘shatish)"
+  "Подвести мячи к маховику",
+  "Stage the balls at the flywheel",
+  "To‘plarni mahovikka yaqinlashtirish"
  ],
  "lowPower": [
   "Сила 30%",
@@ -1573,9 +1573,9 @@ const textPack={
   "Sensorli panel / View"
  ],
  "guide": [
-  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ — маховик крутится постоянно, △ — шаг маховика (отлепить мяч), Create — рычаг R1, L2 — разворот на 180°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
-  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ keeps the flywheel spinning, △ steps it to free a ball, Create toggles R1 lever mode, L2 spins 180°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
-  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ — mahovik doim aylanadi, △ — mahovik qadami, Create — R1 richagi, L2 — 180° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
+  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ — маховик крутится постоянно, △ — подвести мячи к маховику (с разогнанным маховиком — выпустить один мяч), Create — рычаг R1, L2 — разворот на 180°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
+  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ keeps the flywheel spinning, △ stages the balls (with a spun-up flywheel it lets one ball out), Create toggles R1 lever mode, L2 spins 180°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
+  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ — mahovik doim aylanadi, △ — to‘plarni mahovikka yaqinlashtirish, Create — R1 richagi, L2 — 180° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
  ],
  "go": [
   "Вперёд!",
@@ -8025,18 +8025,21 @@ function rulebook(){
 // same gamepad state and the same 120 Hz rigid-body world.
 // Team Sehriyo's real robot (TeamCode/RobotTeleOp.java): fixed rear launcher, the intake feeds it.
 // ○ toggles R1 lever mode, D-pad up/down 5% steps with hold-repeat, D-pad left 100%, right 30%,
-// L2 spins 180° in place. ○ keeps the flywheel spinning, △ turns it in small steps to free a stuck ball,
+// L2 spins 180° in place. ○ keeps the flywheel spinning, △ stages the balls (slow flywheel, short intake pushes
+// with a little release; with a spun-up flywheel each push lets one ball out),
 // Create toggles R1 lever mode. 100% is scaled to this field's ballistics: it scores from about 3 m.
 const OUR={FULL_TPS:1650,DEFAULT:100,MIN:30,LOW:30,STEP:5,REPEAT_DELAY:.5,REPEAT_EVERY:.3,READY_GAP:50,FEED:1,UNJAM:-.6,
  SPIN_POWER:.6,SPIN_MIN:.25,SPIN_SLOW:Math.PI/3,SPIN_SECONDS:1,SPIN_TIMEOUT:3,
- JOG_POWER:.25,JOG_STEP:.12,JOG_REPEAT:.35,JOG_FREE:.3};
+ STAGE_FLY:.15,STAGE_PUSH:.3,STAGE_PUSH_T:.15,STAGE_BACK:0,STAGE_BACK_T:.03,STAGE_REPEAT:.4,JOG_FREE:.3};
+// The robot releases the intake for 0.03 s after a push (STAGE_BACK_POWER -0.15). This field has no ball
+// compression, and any reverse intake throws a ball out, so the release is 0 here.
 if(/[?&]debug/.test(location.search))Object.defineProperty(window,'__sim',{get:()=>({m:nI,OUR,ZA,OurTeleOp,RealAuto})});
 class OurTeleOp extends XE{
  start(t){
   super.start(t);this.percent=OUR.DEFAULT;this.launcherTarget=Math.round(OUR.FULL_TPS*this.percent/100);
   this.leverMode=false;this.leverOn=false;this.prevB=this.prevR1=this.prevRight=this.prevL2=false;this.prevDpad=0;
   this.dpadAt=0;this.nextRepeat=0;this.spinning=false;this.spinTurned=0;this.spinYaw=0;this.spinStart=t;this.now=t;this.shooting=false;
-  this.prevBack=false;this.jogUntil=-9;this.nextJog=0;this.jogging=false;this.jogActive=false;this.jogTime=0;this.lastG=t;
+  this.prevBack=false;this.stageAt=-1e9;this.nextStage=0;this.staging=false;this.stageIntake=0;this.jogActive=false;this.jogTime=0;this.lastG=t;
  }
  step(A,I,g,B){this.now=g;return super.step(A,I,g,B)}
  yaw(){const q=this.robot?.body.rotation();return q?2*Math.atan2(q.y,q.w):0}
@@ -8059,10 +8062,13 @@ class OurTeleOp extends XE{
  runMechanisms(A,I,g,B){
   const b=A.b||I.b,r1=A.right_bumper||I.right_bumper,unjam=A.x||I.x,y=A.y||I.y,back=A.back||I.back,
    up=A.dpad_up||I.dpad_up,down=A.dpad_down||I.dpad_down,left=A.dpad_left||I.dpad_left,right=A.dpad_right||I.dpad_right;
-  // △: a small step of the flywheel; holding it repeats the steps
-  if(y&&!this.prevY){this.jogUntil=g+OUR.JOG_STEP;this.nextJog=g+OUR.JOG_REPEAT}
-  else if(y&&g>=this.nextJog){this.jogUntil=this.nextJog+OUR.JOG_STEP;this.nextJog+=OUR.JOG_REPEAT}
-  this.jogging=g<this.jogUntil;
+  // △: stage the balls. A short intake push and a little release; holding it repeats the pushes
+  const stepWas=this.stageAt;
+  if(y&&!this.prevY){this.stageAt=g;this.nextStage=g+OUR.STAGE_REPEAT}
+  else if(y&&g>=this.nextStage){this.stageAt=this.nextStage;this.nextStage+=OUR.STAGE_REPEAT}
+  this.newPush=this.stageAt!==stepWas;
+  const inStep=g-this.stageAt,stepRuns=inStep<OUR.STAGE_PUSH_T+OUR.STAGE_BACK_T;
+  this.staging=y||stepRuns;this.stageIntake=inStep<OUR.STAGE_PUSH_T?OUR.STAGE_PUSH:stepRuns?OUR.STAGE_BACK:0;
   const dp=up===down?0:up?1:-1;
   if(dp&&dp!==this.prevDpad){this.percent+=dp*OUR.STEP;this.dpadAt=g;this.nextRepeat=OUR.REPEAT_DELAY}
   else if(dp&&g-this.dpadAt>=this.nextRepeat){this.percent+=dp*OUR.STEP;this.nextRepeat+=OUR.REPEAT_EVERY}
@@ -8078,7 +8084,7 @@ class OurTeleOp extends XE{
   else if(this.leverMode&&r1&&!this.prevR1)this.leverOn=!this.leverOn;
   this.prevB=b;this.prevBack=back;this.prevR1=r1;
   const shoot=this.leverMode?this.leverOn:r1;this.shooting=shoot;
-  this.jogActive=this.jogging&&!unjam&&!shoot&&!this.preSpin;
+  this.jogActive=this.staging&&!unjam&&!shoot&&!this.preSpin;
   const dt=Math.max(0,g-this.lastG);this.lastG=g;
   if(this.jogActive){this.jogTime+=dt;if(this.robot?.jammed&&this.jogTime>OUR.JOG_FREE){this.robot.jammed=false;this.robot.feedTimer=0;this.jogTime=0}}
   const ready=this.runLauncher((shoot||this.preSpin)&&!unjam,g,B);
@@ -8086,13 +8092,17 @@ class OurTeleOp extends XE{
   this.wasReady=this.ready=ready;
   let n=Math.max(A.right_trigger,I.right_trigger)-I.left_trigger,w=0;
   if(shoot){n=ready?OUR.FEED:Math.min(n,0);w=ready?OUR.FEED:0}
+  const byHand=Math.max(A.right_trigger,I.right_trigger)>.1||I.left_trigger>.1;
+  if(this.staging&&!shoot&&!unjam&&!byHand&&(!this.preSpin||ready)){n=this.stageIntake;w=this.preSpin&&ready&&this.stageIntake>0?OUR.FEED:0;
+   // with a spun-up flywheel each push lets exactly one ball out, like on the robot
+   if(w>0&&this.newPush&&this.robot)this.robot.feedTimer=Math.max(this.robot.feedTimer,.2)}
   if(unjam){n=OUR.UNJAM;w=OUR.UNJAM}
   this.intake=Gn(n,-1,1);this.windmill=w;
  }
  runLauncher(on,g,B){
-  this.launcherFault=false;this.launcherCommand=on?this.launcherTarget:this.jogActive?Math.round(OUR.FULL_TPS*OUR.JOG_POWER):0;
+  this.launcherFault=false;this.launcherCommand=on?this.launcherTarget:this.jogActive?Math.round(OUR.FULL_TPS*OUR.STAGE_FLY):0;
   const ok=on&&B>=this.launcherTarget-OUR.READY_GAP;
-  this.launcherState=ok?'ГОТОВ':on?'разгон':this.jogActive?'шаг':'выкл';return ok;
+  this.launcherState=ok?'ГОТОВ':on?'разгон':this.jogActive?'подвожу мячи':'выкл';return ok;
  }
 }
 function installKit(m,s){
