@@ -52,7 +52,7 @@ Every key can be changed in **Controls**.
 
 The AUTO strategy **Like RobotAuto** (default for the first red robot) runs the route of our real `RobotAuto.java`, computed from the official field drawing:
 
-1. Start with the intake against our drivers' wall, perpendicular to it, 97 cm from its middle toward the audience (behind the flower tube).
+1. Seen from your own drivers' station: the intake touches your wall, the flywheel faces the field, the robot center is 97 cm to the RIGHT of the wall's middle (behind the flower tube). For red that is toward the audience, for blue toward the far wall.
 2. Turn 24° left so the rear points into the open end of the raised hive cell (about 1.4 m away). The cell already holds 3 nectar, so 3 more balls tip the hive.
 3. Shoot the 4 preloaded balls: HIVE TIP 20.
 4. Back off 66 cm, turn right, drive 1.62 m (80 cm from the wall, clear of a partner robot), turn left, drive 50 cm toward the wall.
