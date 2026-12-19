@@ -1513,9 +1513,9 @@ const textPack={
   "R1 richag rejimi"
  ],
  "spin360": [
-  "Разворот 360°",
-  "Spin 360°",
-  "360° burilish"
+  "Разворот 180°",
+  "Spin 180°",
+  "180° burilish"
  ],
  "leverOn": [
   "рычаг",
@@ -1558,9 +1558,9 @@ const textPack={
   "Sensorli panel / View"
  ],
  "guide": [
-  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ включает рычаг R1, L2 — разворот на 360°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
-  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ toggles R1 lever mode, L2 spins 360°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
-  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ R1 richagini yoqadi, L2 — 360° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
+  "Starter Bot (наш робот) бросает только назад: развернись кормой к улью. ○ включает рычаг R1, L2 — разворот на 180°, крестовина → — сила 30%. Vector T бросает в сторону турели, в начале она направлена назад. Pulse выкладывает мячи перед собой. Для Atlas остановись захватом к цветку. Удерживай кнопку действия.",
+  "Starter Bot (our robot) shoots only out the back: turn your rear to the hive. ○ toggles R1 lever mode, L2 spins 180°, D-pad → sets 30% power. Vector T sends balls in the turret direction, initially backward. Pulse unloads in front. Stop Atlas facing a flower. Hold the action button.",
+  "Starter Bot (bizning robot) faqat orqaga otadi: orqasini uyaga qarating. ○ R1 richagini yoqadi, L2 — 180° burilish, krestovina → — 30% kuch. Vector T to‘pni minora yo‘nalishida otadi. Avval u orqaga qaraydi. Pulse oldiga to‘p uzatadi. Atlasni gulga qaratib to‘xtating. Amal tugmasini bosib turing."
  ],
  "go": [
   "Вперёд!",
@@ -2993,7 +2993,7 @@ this.root.append(g),setTimeout(()=>g.remove(),3400)}
      put(v.readings[1],fmt(r.voltage)+' '+tx('volt'));
     }
     const warn=performance.now()<v.warnTime;
-    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 360°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
+    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 180°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
      (r.jammed?'<span class="warn">'+tx('jam')+' '+qB(k.unjam)+'</span>':'')+(warn?'<span class="warn">'+tx('warn')+'</span>':'');
     if(v.chipText!==chips)v.chips.innerHTML=v.chipText=chips;
     const roleHint=r.kit!=='vector'?kitHint(s,v,m,put):'';
@@ -8010,9 +8010,9 @@ function rulebook(){
 // same gamepad state and the same 120 Hz rigid-body world.
 // Team Sehriyo's real robot (TeamCode/RobotTeleOp.java): fixed rear launcher, the intake feeds it.
 // ○ toggles R1 lever mode, D-pad up/down 5% steps with hold-repeat, D-pad left 100%, right 30%,
-// L2 spins 360° in place. 100% is scaled to this field's ballistics: it scores from about 3 m.
+// L2 spins 180° in place. 100% is scaled to this field's ballistics: it scores from about 3 m.
 const OUR={FULL_TPS:1650,DEFAULT:100,MIN:30,LOW:30,STEP:5,REPEAT_DELAY:.5,REPEAT_EVERY:.3,READY_GAP:50,FEED:1,UNJAM:-.6,
- SPIN_POWER:.6,SPIN_MIN:.25,SPIN_SLOW:Math.PI/3,SPIN_SECONDS:2,SPIN_TIMEOUT:4};
+ SPIN_POWER:.6,SPIN_MIN:.25,SPIN_SLOW:Math.PI/3,SPIN_SECONDS:1,SPIN_TIMEOUT:3};
 if(/[?&]debug/.test(location.search))Object.defineProperty(window,'__sim',{get:()=>({m:nI,OUR,ZA,OurTeleOp,RealAuto})});
 class OurTeleOp extends XE{
  start(t){
@@ -8032,7 +8032,7 @@ class OurTeleOp extends XE{
  }
  spinStep(){
   const t=this.now-this.spinStart,y=this.yaw();let d=y-this.spinYaw;d=Math.atan2(Math.sin(d),Math.cos(d));
-  this.spinYaw=y;this.spinTurned+=Math.abs(d);const rest=2*Math.PI-this.spinTurned;
+  this.spinYaw=y;this.spinTurned+=Math.abs(d);const rest=Math.PI-this.spinTurned;
   const done=this.robot?rest<=.05:t>=OUR.SPIN_SECONDS;
   if(done||t>=OUR.SPIN_TIMEOUT){this.spinning=false;this.rumbles.push('blip');return false}
   const p=this.robot?Gn(OUR.SPIN_POWER*rest/OUR.SPIN_SLOW,OUR.SPIN_MIN,OUR.SPIN_POWER):OUR.SPIN_POWER;

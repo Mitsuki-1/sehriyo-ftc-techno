@@ -41,7 +41,7 @@ The intake also feeds the flywheel. The buttons match our real TeleOp program (`
 | △ | E | Keep the flywheel spinning |
 | D-pad ↑ / ↓ | 2 / 1 | Flywheel power ±5% (hold to repeat) |
 | D-pad ← / → | 3 / 4 | Flywheel power 100% / 30% |
-| L2 | F | Spin 360° in place |
+| L2 | F | Spin 180° in place |
 | □ | X | Unjam: intake runs backwards |
 | ✕ | Q | Swap front and back |
 | L1 | Z or Shift | Slow mode |
