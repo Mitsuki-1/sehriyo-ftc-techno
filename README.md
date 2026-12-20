@@ -30,6 +30,7 @@ Online play needs the internet. Everything else works offline.
 ## Our robot: GoBILDA Starter Bot
 
 The default red robot is our real robot. It has a fixed flywheel with no turret, and it shoots **out of the back**.
+Like the real robot it holds **4 balls**: the intake does not take a fifth (the other models hold 8).
 The intake also feeds the flywheel. The buttons match our real TeleOp program (`RobotTeleOp.java`),
 and the robot drives, spins up and shoots the same way as in our 3D trainer `duel.html` (its plain motor and wheel model, no battery sag):
 
