@@ -1518,14 +1518,14 @@ const textPack={
   "mahovik aylanmoqda"
  ],
  "jog": [
-  "Подвод мячей вкл / выкл",
-  "Staging on / off",
-  "To‘plarni yaqinlashtirish yoq / o‘ch"
+  "Маховик потихоньку вкл / выкл",
+  "Slow flywheel on / off",
+  "Maxovik sekin aylanishi yoq / o‘ch"
  ],
  "stageOn": [
-  "подвод мячей",
-  "staging",
-  "to‘plarni yaqinlashtirish"
+  "маховик потихоньку",
+  "slow flywheel",
+  "maxovik sekin"
  ],
  "lowPower": [
   "Сила 30%",
@@ -3028,7 +3028,7 @@ this.root.append(g),setTimeout(()=>g.remove(),3400)}
      put(v.readings[1],fmt(r.voltage)+' '+tx('volt'));
     }
     const warn=performance.now()<v.warnTime;
-    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.preSpin?' · ○ '+tx('keepSpinOn'):'')+(t.staging?' · △ '+tx('stageOn'):'')+(t.backMode?' · L2 '+tx('backOn'):'')+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 180°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
+    const chips=(t instanceof OurTeleOp?'<span class="turretStatus">'+tx('ourBot')+' · '+t.percent+'%'+(t.preSpin?' · ○ '+tx('keepSpinOn'):'')+(t.idleSpin?' · △ '+tx('stageOn'):'')+(t.backMode?' · L2 '+tx('backOn'):'')+(t.leverMode?' · '+tx('leverOn')+(t.leverOn?' ●':' ○'):'')+(t.spinning?' · 180°':'')+'</span>':r.kit==='vector'&&!r.ours?'<span class="turretStatus">'+tx('turret')+' '+Math.round(-r.heading*180/Math.PI)+'° &nbsp; · &nbsp; '+qB(k.turret)+' &nbsp; / &nbsp; '+qB(k.zeroT)+'</span>':'')+(s.pinTime>.26?'<span class="warn">G421 · '+fmt(s.pinTime)+' s</span>':'')+(s.disqualified?'<span class="redCard">DQ</span>':s.cards?'<span class="warn">YC</span>':'')+(t.reversed?'<span>'+tx('back')+'</span>':'')+(t.slow?'<span>'+tx('slow')+'</span>':'')+
      (r.jammed?'<span class="warn">'+tx('jam')+' '+qB(k.unjam)+'</span>':'')+(warn?'<span class="warn">'+tx('warn')+'</span>':'');
     if(v.chipText!==chips)v.chips.innerHTML=v.chipText=chips;
     const roleHint=r.kit!=='vector'?kitHint(s,v,m,put):'';
@@ -7035,7 +7035,8 @@ function resolveContactImpacts(arena,incoming){
 }
 const driveBase=jE.prototype.drive;
 jE.prototype.drive=function(robot){
- if(!robot.spec)return driveBase.call(this,robot);
+ // our robot drives like in the trainer duel.html: the original motor and wheel model, no load transfer, slew or battery sag
+ if(!robot.spec||robot.ours)return driveBase.call(this,robot);
  const spec=robot.spec, body=robot.body, rot=body.rotation(), pos=body.translation(), com=body.worldCom(),
  vel=body.linvel(), omega=body.angvel(), up=PI(rot,SA(0,1)), forward=PI(rot,SA(0,0,-1)), free=spec.rpm*Math.PI/30;
  const accel=Vg(dC(vel,robot.lastDriveVel||vel),1/pI);
@@ -7106,11 +7107,13 @@ jE.prototype.drive=function(robot){
 };
 const originalFlywheel=jE.prototype.flywheel;
 jE.prototype.flywheel=function(r){
+ if(r.ours)return originalFlywheel.call(this,r);
  const last=r.tps;originalFlywheel.call(this,r);
  if(r.tps>last)r.tps=last+(r.tps-last)*ln((r.voltage||12)/12,.77,1.06);
 };
 const oldLaunch=jE.prototype.launch;
 jE.prototype.launch=function(r,ball){
+ if(r.ours)return oldLaunch.call(this,r,ball);
  const before=r.tps;
  oldLaunch.call(this,r,ball);
  const ratio=Pg[ball.kind].MASS/Pg.pollen.MASS;
@@ -7118,6 +7121,13 @@ jE.prototype.launch=function(r,ball){
  // Transfer the change in ball momentum to the chassis at the outlet.
  const at=ball.body.translation(), rel=dC(ball.body.linvel(),this.pointVelocity(r,at));
  r.body.applyImpulseAtPoint(Vg(rel,-Pg[ball.kind].MASS),at,true);
+};
+// our intake running backwards first frees a stuck ball; a ball leaves the front only after 0.45 s, like in duel.html
+const baseIntake=jE.prototype.intake;
+jE.prototype.intake=function(r){
+ if(r.ours&&r.power.intake<-.1&&!r.backing)r.ejectTimer=.45;
+ r.backing=r.power.intake<-.1;
+ return baseIntake.call(this,r);
 };
 const previousWatch=jE.prototype.watchBalls;
 jE.prototype.watchBalls=function(){
@@ -8085,82 +8095,127 @@ const OUR={FULL_TPS:1650,DEFAULT:100,MIN:30,LOW:30,STEP:5,REPEAT_DELAY:.5,REPEAT
 // The robot releases the intake for 0.03 s after a push (STAGE_BACK_POWER -0.15). This field has no ball
 // compression, and any reverse intake throws a ball out, so the release is 0 here.
 if(/[?&]debug/.test(location.search))Object.defineProperty(window,'__sim',{get:()=>({m:nI,OUR,ZA,OurTeleOp,RealAuto})});
+// Our robot: exact copy of TeamCode/.../RobotTeleOp.java, the same as in the trainer sim/duel.html (checked there against Java).
+// No servos: the intake pushes the balls into the flywheel.
+const RTO={DRIVE_SPEED:1,SLOW_SPEED:.4,TURN_SPEED:.7,DEADZONE:.05,CURVE:.5,
+ SPIN_DEGREES:180,SPIN_RIGHT:true,SPIN_POWER:.6,SPIN_MIN_POWER:.25,SPIN_SLOW_DEGREES:60,SPIN_SECONDS:1,SPIN_TIMEOUT:3,
+ LAUNCHER_DEFAULT:2800,LAUNCHER_MIN:840,LAUNCHER_MAX:2800,LAUNCHER_STEP:140,LAUNCHER_LOW:840,
+ DPAD_REPEAT_DELAY:.5,DPAD_REPEAT_EVERY:.3,LAUNCHER_READY_GAP:50,LAUNCHER_FAULT_SECONDS:1.5,LAUNCHER_FAULT_SPEED:100,
+ LAUNCHER_FREE_TPS:2800,NO_ENCODER_SPINUP:1.2,IDLE_POWER:.2,IDLE_WARM_SECONDS:1,IDLE_SPINUP:.8,
+ FEED_POWER:1,UNJAM_INTAKE_POWER:-.8,UNJAM_LAUNCHER_POWER:-.4,TELEOP_SECONDS:120,
+ SIM_FEED_MIN:.22,SIM_UNJAM:-.6};
+const rtoClip=(v,lo,hi)=>v<lo?lo:v>hi?hi:v;
+const rtoNorm=d=>{while(d>=180)d-=360;while(d<-180)d+=360;return d};
+const rtoStick=v=>{const a=Math.abs(v);if(a<RTO.DEADZONE)return 0;const x=(a-RTO.DEADZONE)/(1-RTO.DEADZONE);return Math.sign(v)*(RTO.CURVE*x*x*x+(1-RTO.CURVE)*x)};
 class OurTeleOp extends XE{
- start(t){
-  super.start(t);this.percent=OUR.DEFAULT;this.launcherTarget=Math.round(OUR.FULL_TPS*this.percent/100);
-  this.leverMode=false;this.leverOn=false;this.prevB=this.prevR1=this.prevRight=this.prevL2=this.prevSpin=this.backMode=this.flyBack=false;this.prevDpad=0;
-  this.dpadAt=0;this.nextRepeat=0;this.spinning=false;this.spinTurned=0;this.spinYaw=0;this.spinStart=t;this.now=t;this.shooting=false;
-  this.prevBack=false;this.stageOn=false;this.stageAt=-1e9;this.nextStage=0;this.staging=false;this.stageIntake=0;this.jogActive=false;this.jogTime=0;this.lastG=t;
+ constructor(now=0,yaw=null){super(now);this.yaw=yaw;this.ours=true}
+ start(now){
+  super.start(now);const ns=Math.round(now*1e9);
+  this.ns=ns;this.matchStart=this.launcherStart=this.dpadStart=this.idleStart=this.spinStart=ns;
+  this.target=RTO.LAUNCHER_DEFAULT;
+  this.reversed=this.preSpin=this.wasReady=this.warnedMinute=this.warnedFinal=false;
+  this.noEncoder=true;this.leverMode=this.leverOn=this.backMode=this.idleSpin=this.warmStart=false;
+  this.prevA=this.prevB=this.prevR1=this.prevY=this.prevLeft=this.prevRight=this.prevL2=this.prevLever=this.prevSpinButton=false;
+  this.prevDpad=0;this.nextRepeat=0;this.spinning=this.spinByImu=false;this.spinTurned=0;this.spinLastYaw=0;
+  this.leftPower=this.rightPower=this.intakePower=0;this.launcherVelocityMode=false;this.launcherValue=0;this.launcherSpeed=0;
+  this.launcherState='выкл';this.ready=false;this.slow=false;this.shooting=false;this.backNow=false;this.launcherFault=false;
+  this.left=this.right=this.intake=this.windmill=this.launcherCommand=0;this.rumbles=[];
  }
- step(A,I,g,B){this.now=g;return super.step(A,I,g,B)}
- yaw(){const q=this.robot?.body.rotation();return q?2*Math.atan2(q.y,q.w):0}
- driveChassis(A){
-  // R3 spins 180°; a second press cancels
-  const spin=!!A.recenter;
-  if(spin&&!this.prevSpin){if(this.spinning)this.spinning=false;else{this.spinning=true;this.spinTurned=0;this.spinYaw=this.yaw();this.spinStart=this.now}}
-  this.prevSpin=spin;
-  if(this.spinning&&(Math.abs(A.left_stick_y)>.5||Math.abs(A.right_stick_x)>.5))this.spinning=false;
-  if(this.spinning&&this.spinStep()){this.prevA=A.a;return}
-  super.driveChassis(A);
+ get launcherTarget(){return Math.round((this.target??RTO.LAUNCHER_DEFAULT)*OUR.FULL_TPS/RTO.LAUNCHER_FREE_TPS)}
+ set launcherTarget(v){this.target=rtoClip(Math.round(v*RTO.LAUNCHER_FREE_TPS/OUR.FULL_TPS),RTO.LAUNCHER_MIN,RTO.LAUNCHER_MAX)}
+ get percent(){return Math.round(this.target/RTO.LAUNCHER_FREE_TPS*100)}
+ set percent(v){this.target=rtoClip(Math.round(v*RTO.LAUNCHER_FREE_TPS/100),RTO.LAUNCHER_MIN,RTO.LAUNCHER_MAX)}   // online guest copies it
+ secs(from){return (this.ns-from)/1e9}
+ step(g1,g2,now,simTps){
+  this.program(g1,g2||gB(),Math.round(now*1e9),simTps*RTO.LAUNCHER_FREE_TPS/OUR.FULL_TPS);
+  this.left=this.leftPower;this.right=this.rightPower;this.intake=this.intakePower;
+  this.launcherCommand=(this.launcherVelocityMode?this.launcherValue/RTO.LAUNCHER_FREE_TPS:this.launcherValue)*OUR.FULL_TPS;
+  // the intake pushes balls into the flywheel; a stopped or slow flywheel just holds the ball
+  this.windmill=this.intakePower>0&&simTps>=RTO.SIM_FEED_MIN*OUR.FULL_TPS?this.intakePower:this.backNow?RTO.SIM_UNJAM:0;
+  return this;
  }
+ program(g1,g2,ns,speed){this.ns=ns;this.rumbles=[];this.driveChassis(g1);this.runMechanisms(g1,g2,speed);this.warnAboutTime()}
+ blips(on){this.rumbles.push('blip')}
+ driveChassis(g){
+  const a=!!g.a&&!g.start;
+  if(a&&!this.prevA){this.reversed=!this.reversed;this.rumbles.push('blip')}
+  this.prevA=a;
+  const spinButton=!!(g.right_stick_button||g.recenter);
+  if(spinButton&&!this.prevSpinButton){if(this.spinning)this.spinning=false;else this.startSpin()}
+  this.prevSpinButton=spinButton;
+  if(this.spinning&&(Math.abs(g.left_stick_y)>.5||Math.abs(g.right_stick_x)>.5))this.spinning=false;
+  if(this.spinning&&this.spinStep())return;
+  let forward=rtoStick(-g.left_stick_y);const turn=rtoStick(g.right_stick_x)*RTO.TURN_SPEED;
+  if(this.reversed)forward=-forward;
+  const left=forward+turn,right=forward-turn,max=Math.max(1,Math.abs(left),Math.abs(right));
+  this.slow=!!g.left_bumper;const speed=g.left_bumper?RTO.SLOW_SPEED:RTO.DRIVE_SPEED;
+  this.leftPower=speed*left/max;this.rightPower=speed*right/max;
+ }
+ yawDegrees(){return this.yaw()*180/Math.PI}
+ startSpin(){this.spinning=true;this.spinByImu=!!this.yaw;this.spinTurned=0;if(this.spinByImu)this.spinLastYaw=this.yawDegrees();this.spinStart=this.ns}
  spinStep(){
-  const t=this.now-this.spinStart,y=this.yaw();let d=y-this.spinYaw;d=Math.atan2(Math.sin(d),Math.cos(d));
-  this.spinYaw=y;this.spinTurned+=Math.abs(d);const rest=Math.PI-this.spinTurned;
-  const done=this.robot?rest<=.05:t>=OUR.SPIN_SECONDS;
-  if(done||t>=OUR.SPIN_TIMEOUT){this.spinning=false;this.rumbles.push('blip');return false}
-  const p=this.robot?Gn(OUR.SPIN_POWER*rest/OUR.SPIN_SLOW,OUR.SPIN_MIN,OUR.SPIN_POWER):OUR.SPIN_POWER;
-  this.left=p;this.right=-p;this.slow=false;return true;
+  const t=this.secs(this.spinStart);let power=RTO.SPIN_POWER,done;
+  if(this.spinByImu){const y=this.yawDegrees();this.spinTurned+=rtoNorm(y-this.spinLastYaw)*(RTO.SPIN_RIGHT?-1:1);this.spinLastYaw=y;if(t>.6&&this.spinTurned<15)this.spinByImu=false}
+  if(this.spinByImu){const left=RTO.SPIN_DEGREES-this.spinTurned;done=left<=3;power=rtoClip(RTO.SPIN_POWER*left/RTO.SPIN_SLOW_DEGREES,RTO.SPIN_MIN_POWER,RTO.SPIN_POWER)}
+  else done=t>=RTO.SPIN_SECONDS;
+  if(done||t>=RTO.SPIN_TIMEOUT){this.spinning=false;this.rumbles.push('blip');return false}
+  const dir=RTO.SPIN_RIGHT?1:-1;this.leftPower=dir*power;this.rightPower=-dir*power;return true;
  }
- runMechanisms(A,I,g,B){
-  const b=A.b||I.b,r1=A.right_bumper||I.right_bumper,unjam=A.x||I.x,y=A.y||I.y,back=A.back||I.back,
-   up=A.dpad_up||I.dpad_up,down=A.dpad_down||I.dpad_down,left=A.dpad_left||I.dpad_left,right=A.dpad_right||I.dpad_right,
-   r2=Math.max(A.right_trigger||0,I.right_trigger||0);
-  // L2 of either pad toggles reverse mode: R1 runs the flywheel backwards (frees a jam), R2 the intake; nothing runs forward
-  const l2=Math.max(A.left_trigger||0,I.left_trigger||0)>(this.prevL2?.2:.5);
-  if(l2&&!this.prevL2){this.backMode=!this.backMode;this.leverOn=false;this.rumbles.push('blip')}
+ runMechanisms(g1,g2,speed){
+  const b=(!!g1.b&&!g1.start)||(!!g2.b&&!g2.start),r1=!!(g1.right_bumper||g2.right_bumper),r2=Math.max(g1.right_trigger||0,g2.right_trigger||0);
+  // L2 of either pad toggles reverse mode; a half-released trigger does not toggle twice
+  const l2=Math.max(g1.left_trigger||0,g2.left_trigger||0)>(this.prevL2?.2:.5);
+  if(l2&&!this.prevL2){this.backMode=!this.backMode;this.leverOn=false;this.blips(this.backMode)}
   this.prevL2=l2;
-  const flyBack=unjam||this.backMode&&r1,intakeBack=unjam?1:this.backMode&&r2>.1?r2:0;this.flyBack=flyBack;
-  // △ toggles staging: while it is on, the intake gives a short push every 0.4 s and the flywheel turns slowly
-  const stepWas=this.stageAt;
-  if(y&&!this.prevY){this.stageOn=!this.stageOn;this.rumbles.push('blip');if(this.stageOn){this.stageAt=g;this.nextStage=g+OUR.STAGE_REPEAT}}
-  else if(this.stageOn&&g>=this.nextStage){this.stageAt=this.nextStage;this.nextStage+=OUR.STAGE_REPEAT}
-  this.newPush=this.stageOn&&this.stageAt!==stepWas;
-  const inStep=g-this.stageAt,stepRuns=this.stageOn&&inStep<OUR.STAGE_PUSH_T+OUR.STAGE_BACK_T;
-  this.staging=!!this.stageOn;this.stageIntake=!this.stageOn?0:inStep<OUR.STAGE_PUSH_T?OUR.STAGE_PUSH:stepRuns?OUR.STAGE_BACK:0;
-  const dp=up===down?0:up?1:-1;
-  if(dp&&dp!==this.prevDpad){this.percent+=dp*OUR.STEP;this.dpadAt=g;this.nextRepeat=OUR.REPEAT_DELAY}
-  else if(dp&&g-this.dpadAt>=this.nextRepeat){this.percent+=dp*OUR.STEP;this.nextRepeat+=OUR.REPEAT_EVERY}
-  this.prevDpad=dp;
-  if(left&&!this.prevLeft)this.percent=OUR.DEFAULT;
-  if(right&&!this.prevRight)this.percent=OUR.LOW;
-  this.percent=Gn(this.percent,OUR.MIN,100);this.launcherTarget=Math.round(OUR.FULL_TPS*this.percent/100);
+  const square=!!(g1.x||g2.x),launcherBack=square||(this.backMode&&r1)?1:0,intakeBack=square?1:this.backMode&&r2>.1?r2:0;
+  this.backNow=launcherBack>0||intakeBack>0;
+  const y=!!(g1.y||g2.y),lever=!!(g1.share||g1.back||g2.share||g2.back),up=!!(g1.dpad_up||g2.dpad_up),down=!!(g1.dpad_down||g2.dpad_down),
+   left=!!(g1.dpad_left||g2.dpad_left),right=!!(g1.dpad_right||g2.dpad_right);
+  // Triangle: the flywheel keeps turning slowly, on / off
+  if(y&&!this.prevY){this.idleSpin=!this.idleSpin;this.idleStart=this.ns;this.blips(this.idleSpin)}
+  const dpad=up===down?0:up?1:-1;
+  if(dpad!==0&&dpad!==this.prevDpad){this.target+=dpad*RTO.LAUNCHER_STEP;this.dpadStart=this.ns;this.nextRepeat=RTO.DPAD_REPEAT_DELAY}
+  else if(dpad!==0&&this.secs(this.dpadStart)>=this.nextRepeat){this.target+=dpad*RTO.LAUNCHER_STEP;this.nextRepeat+=RTO.DPAD_REPEAT_EVERY}
+  this.prevDpad=dpad;
+  if(left&&!this.prevLeft)this.target=RTO.LAUNCHER_DEFAULT;
+  if(right&&!this.prevRight)this.target=RTO.LAUNCHER_LOW;
+  this.target=rtoClip(this.target,RTO.LAUNCHER_MIN,RTO.LAUNCHER_MAX);
   this.prevY=y;this.prevLeft=left;this.prevRight=right;
-  // ○: the flywheel keeps spinning; once it is up to speed, R1 feeds at once
-  if(b&&!this.prevB){this.preSpin=!this.preSpin;this.rumbles.push('blip')}
-  // Create: R1 lever mode
-  if(back&&!this.prevBack){this.leverMode=!this.leverMode;this.leverOn=this.leverMode&&r1&&!this.backMode;this.rumbles.push('blip')}
+  // Circle: the flywheel keeps spinning at full power
+  if(b&&!this.prevB){this.preSpin=!this.preSpin;this.blips(this.preSpin)}
+  this.prevB=b;
+  // Create: R1 normal or lever mode
+  if(lever&&!this.prevLever){this.leverMode=!this.leverMode;this.leverOn=this.leverMode&&r1&&!this.backMode;this.blips(this.leverMode)}
   else if(this.leverMode&&!this.backMode&&r1&&!this.prevR1)this.leverOn=!this.leverOn;
-  this.prevB=b;this.prevBack=back;this.prevR1=r1;
-  const shoot=!this.backMode&&(this.leverMode?this.leverOn:r1);this.shooting=shoot;
-  this.jogActive=this.staging&&!this.backMode&&!unjam&&!shoot&&!this.preSpin;
-  const dt=Math.max(0,g-this.lastG);this.lastG=g;
-  if(this.jogActive){this.jogTime+=dt;if(this.robot?.jammed&&this.jogTime>OUR.JOG_FREE){this.robot.jammed=false;this.robot.feedTimer=0;this.jogTime=0}}
-  const ready=this.runLauncher((shoot||this.preSpin&&!this.backMode)&&!flyBack,g,B);
+  this.prevLever=lever;this.prevR1=r1;
+  const shoot=this.shooting=!this.backMode&&(this.leverMode?this.leverOn:r1);
+  const ready=this.runLauncher((shoot||(this.preSpin&&!this.backMode))&&launcherBack===0,launcherBack,speed);
   if(ready&&!this.wasReady&&!shoot)this.rumbles.push('ready');
   this.wasReady=this.ready=ready;
-  let n=this.backMode?0:r2,w=0;
-  if(shoot){n=ready?OUR.FEED:Math.min(n,0);w=ready?OUR.FEED:0}
-  if(this.staging&&!this.backMode&&!shoot&&!unjam&&r2<=.1&&(!this.preSpin||ready)){n=this.stageIntake;w=this.preSpin&&ready&&this.stageIntake>0?OUR.FEED:0;
-   // with a spun-up flywheel each push lets exactly one ball out, like on the robot
-   if(w>0&&this.newPush&&this.robot)this.robot.feedTimer=Math.max(this.robot.feedTimer,.2)}
-  if(intakeBack>0)n=OUR.UNJAM*intakeBack;
-  if(flyBack)w=OUR.UNJAM;
-  this.intake=Gn(n,-1,1);this.windmill=w;
+  let intake=this.backMode?0:r2;
+  if(shoot)intake=ready?RTO.FEED_POWER:Math.min(intake,0);
+  if(intakeBack>0)intake=RTO.UNJAM_INTAKE_POWER*intakeBack;
+  this.intakePower=rtoClip(intake,-1,1);
  }
- runLauncher(on,g,B){
-  this.launcherFault=false;this.launcherCommand=on?this.launcherTarget:this.jogActive?Math.round(OUR.FULL_TPS*OUR.STAGE_FLY):0;
-  const ok=on&&B>=this.launcherTarget-OUR.READY_GAP;
-  this.launcherState=ok?'ГОТОВ':on?'разгон':this.flyBack?'НАЗАД':this.jogActive?'подвожу мячи':'выкл';return ok;
+ runLauncher(wanted,back,speed){
+  this.launcherSpeed=speed;
+  if(!wanted){this.launcherStart=this.ns;if(!this.idleSpin||this.backMode||back>0)this.idleStart=this.ns;this.warmStart=this.idleSpin&&this.secs(this.idleStart)>RTO.IDLE_WARM_SECONDS}
+  if(this.noEncoder&&wanted&&speed>RTO.LAUNCHER_FAULT_SPEED)this.noEncoder=false;
+  else if(!this.noEncoder&&this.secs(this.launcherStart)>RTO.LAUNCHER_FAULT_SECONDS&&speed<RTO.LAUNCHER_FAULT_SPEED){this.noEncoder=true;this.launcherStart=this.ns}
+  const byPower=this.noEncoder||this.target>=RTO.LAUNCHER_FREE_TPS;this.launcherVelocityMode=false;
+  if(wanted&&byPower)this.launcherValue=rtoClip(this.target/RTO.LAUNCHER_FREE_TPS,0,1);
+  else if(wanted){this.launcherVelocityMode=true;this.launcherValue=this.target}
+  else if(back>0)this.launcherValue=RTO.UNJAM_LAUNCHER_POWER*back;
+  else if(this.idleSpin&&!this.backMode)this.launcherValue=RTO.IDLE_POWER;
+  else this.launcherValue=0;
+  const ready=wanted&&(byPower?this.secs(this.launcherStart)>(this.warmStart?RTO.IDLE_SPINUP:RTO.NO_ENCODER_SPINUP):speed>=this.target-RTO.LAUNCHER_READY_GAP);
+  this.launcherState=ready?'ГОТОВ':wanted?'разгон':back>0?'НАЗАД':this.backMode?'режим НАЗАД':this.idleSpin?'потихоньку':'выкл';
+  return ready;
+ }
+ warnAboutTime(){
+  const left=RTO.TELEOP_SECONDS-this.secs(this.matchStart);
+  if(left<=60&&!this.warnedMinute){this.warnedMinute=true;this.rumbles.push('minute')}
+  if(left<=20&&!this.warnedFinal){this.warnedFinal=true;this.rumbles.push('final')}
  }
 }
 function installKit(m,s){
@@ -8169,7 +8224,7 @@ function installKit(m,s){
  r.kit=chassisSpec[selectedModel]?.gameKit||selectedModel;r.heading=0;r.turnRate=0;r.centering=false;r.lift=0;r.reach=0;r.dropClock=0;r.action=false;
  r.ours=selectedModel==='gobilda';
  s.ourTele=null;
- if(r.ours&&s.kind==='human'){s.ourTele=new OurTeleOp(0);s.ourTele.robot=r;if(!m.full)s.tele=s.ourTele}
+ if(r.ours&&s.kind==='human'){s.ourTele=new OurTeleOp(0,()=>{const q=r.body.rotation();return 2*Math.atan2(q.y,q.w)});s.ourTele.robot=r;if(!m.full)s.tele=s.ourTele}
  if(m.full&&s.tele instanceof OurTeleOp)s.tele=new XE(0);
  r.stats=s.stats;r.stats.delivered=0;
  if(r.kit==='vector'){
@@ -9212,7 +9267,7 @@ function netHostSend(){
     !!r.jammed,r.voltage,r.upsideDown,plain(r.stats),r.stored.map(b=>b.id),r.feeding?r.feeding.id:-1]),
   s:m.sides.map(s=>{const t=s.tele;return [plain(s.stats),s.pinTime||0,!!s.disqualified,s.cards||0,
     {ready:t.ready,launcherTarget:t.launcherTarget,launcherCommand:t.launcherCommand,launcherFault:t.launcherFault,reversed:t.reversed,slow:t.slow,
-     percent:t.percent,leverMode:t.leverMode,leverOn:t.leverOn,spinning:t.spinning,preSpin:t.preSpin},
+     percent:t.percent,leverMode:t.leverMode,leverOn:t.leverOn,spinning:t.spinning,preSpin:t.preSpin,idleSpin:t.idleSpin,backMode:t.backMode},
     s.running?{line:s.running.line,op:s.running.op,to:s.running.to}:null]}),
   h:Object.values(A.field.hives).map(h=>[h.team,bodyArr(h.body),h.angle,h.moving,h.t,h.hold,h.load,h.count,h.tips]),
   b:balls});

@@ -30,7 +30,8 @@ Online play needs the internet. Everything else works offline.
 ## Our robot: GoBILDA Starter Bot
 
 The default red robot is our real robot. It has a fixed flywheel with no turret, and it shoots **out of the back**.
-The intake also feeds the flywheel. The buttons match our real TeleOp program (`RobotTeleOp.java`):
+The intake also feeds the flywheel. The buttons match our real TeleOp program (`RobotTeleOp.java`),
+and the robot drives, spins up and shoots the same way as in our 3D trainer `duel.html` (its plain motor and wheel model, no battery sag):
 
 | Gamepad | Keyboard (WASD side) | Action |
 |---|---|---|
@@ -38,7 +39,7 @@ The intake also feeds the flywheel. The buttons match our real TeleOp program (`
 | R2 | R | Intake in (in reverse mode: intake backwards) |
 | R1 (hold) | Space | Spin up the flywheel and feed balls once it is ready (in reverse mode: flywheel backwards) |
 | ○ | C | Keep the flywheel spinning (on / off); once it is up to speed R1 feeds at once |
-| △ | E | Staging on / off: while on, the flywheel turns slowly and the intake gives a short push (with a little release) every 0.4 s, so 3–4 balls move up without jamming; with a spun-up flywheel the balls go out one by one |
+| △ | E | Slow flywheel on / off: the flywheel keeps turning at 20%, balls do not fly out, and R1 then feeds after 0.8 s instead of 1.2 s |
 | Create | G | Lever mode: each R1 press turns shooting on or off |
 | D-pad ↑ / ↓ | 2 / 1 | Flywheel power ±5% (hold to repeat) |
 | D-pad ← / → | 3 / 4 | Flywheel power 100% / 30% |
